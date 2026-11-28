@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GALERIA ART&B - Galeria Virtual 3D</title>
+  <!-- A-Frame Library -->
+  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+  <!-- Fontes Google -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Cormorant Garamond"', 'serif'],
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      margin: 0;
+      overflow: hidden;
+      user-select: none;
+      background-color: #140a05;
+    }
+
+    /* Overlay Glassmorphism Noturno R&B (Paleta Marrom Café, Mogno & Dourado) */
+    .rnb-backdrop {
+      background: radial-gradient(circle at center, rgba(61, 31, 16, 0.88) 0%, rgba(20, 10, 5, 0.96) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .rnb-modal-surface {
+      background: linear-gradient(145deg, rgba(42, 21, 11, 0.97) 0%, rgba(20, 10, 5, 0.99) 100%);
+      box-shadow: 0 25px 65px -12px rgba(0, 0, 0, 0.94), 0 0 55px rgba(184, 107, 53, 0.35);
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fde68a 0%, #d4af37 50%, #b86b35 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    a-scene {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(110, 59, 30, 0.75);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(212, 175, 55, 0.85);
+    }
+  </style>
+
+  <script>
+    // Componente A-Frame para interatividade (Hover e Clique nos quadros R&B)
+    AFRAME.registerComponent('artwork-listener', {
+      schema: {
+        artId: { type: 'string', default: '' }
+      },
+      init: function () {
+        const el = this.el;
+        const artId = this.data.artId;
+        const frameGroup = el.parentElement;
+
+        el.addEventListener('mouseenter', function () {
+          if (frameGroup) {
+            frameGroup.setAttribute('animation__hover', {
+              property: 'scale',
+              to: '1.04 1.04 1.04',
+              dur: 250,
+              easing: 'easeOutCubic'
+            });
+          }
+          document.body.style.cursor = 'pointer';
+        });
+
+        el.addEventListener('mouseleave', function () {
+          if (frameGroup) {
+            frameGroup.setAttribute('animation__hover', {
+              property: 'scale',
+              to: '1 1 1',
+              dur: 250,
+              easing: 'easeOutCubic'
+            });
+          }
+          document.body.style.cursor = 'default';
+        });
+
+        el.addEventListener('click', function () {
+          if (window.openArtworkModal) {
+            window.openArtworkModal(artId);
+          }
+        });
+      }
+    });
+  </script>
+</head>
+<body class="text-amber-50">
+
+  <!-- CABEÇALHO SUPERIOR DISCRETO -->
+  <div class="fixed top-0 left-0 right-0 z-10 pointer-events-none p-4 sm:p-6 flex justify-between items-center">
+    <div class="pointer-events-auto flex items-center gap-3 bg-[#1e0f07]/92 backdrop-blur-md border border-amber-600/50 px-4 py-2.5 rounded-2xl shadow-[0_8px_25px_rgba(20,10,5,0.65)]">
+      <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_12px_#d4af37] animate-pulse"></span>
+      <div>
+        <h1 class="font-serif italic text-lg sm:text-xl font-bold tracking-wider gold-gradient-text leading-none">
+          GALERIA ART&amp;B
+        </h1>
+        <p class="text-[10px] uppercase tracking-[0.2em] text-amber-200/80 mt-0.5">Acervo &amp; Estúdio Vintage (70s–90s)</p>
+      </div>
+    </div>
+
+    <button onclick="resetCamera()" class="pointer-events-auto bg-[#1e0f07]/92 hover:bg-[#3d1f10] backdrop-blur-md border border-amber-500/45 text-amber-200 text-xs font-medium py-2.5 px-4 rounded-xl shadow-[0_8px_20px_rgba(20,10,5,0.6)] transition-all flex items-center gap-2 hover:shadow-[0_0_18px_rgba(212,175,55,0.35)]">
+      <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 00-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+      </svg>
+      <span>Centralizar Visão</span>
+    </button>
+  </div>
+
+  <!-- HUD DISCRETO NA PARTE INFERIOR -->
+  <div class="fixed bottom-5 left-1/2 -translate-x-1/2 z-10 pointer-events-none w-max max-w-[92vw]">
+    <div class="bg-[#1a0d06]/92 backdrop-blur-md border border-amber-700/50 px-5 py-2.5 rounded-full shadow-[0_10px_35px_rgba(20,10,5,0.85)] flex flex-wrap items-center justify-center gap-3 sm:gap-5 text-xs text-amber-100">
+      <div class="flex items-center gap-1.5">
+        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold bg-[#3d1f10] text-amber-200 border border-amber-500/45 rounded">WASD</kbd>
+        <span>Caminhar</span>
+      </div>
+      <span class="text-amber-500/50 hidden sm:inline">•</span>
+      <div class="flex items-center gap-1.5">
+        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/45 rounded">Mouse</kbd>
+        <span>Olhar ao redor</span>
+      </div>
+      <span class="text-amber-500/50 hidden sm:inline">•</span>
+      <div class="flex items-center gap-1.5">
+        <kbd class="px-2 py-0.5 text-[10px] font-mono font-semibold bg-[#2a150b] text-amber-200 border border-amber-600/55 rounded">Clique</kbd>
+        <span>Abrir obra</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENA A-FRAME -->
+  <a-scene
+    embedded
+    renderer="antialias: true; colorManagement: true; toneMapping: ACESFilmic;"
+    fog="type: exponential; color: #160b06; density: 0.032"
+    cursor="rayOrigin: mouse"
+    raycaster="objects: .clickable">
+
+    <!-- Pré-carregamento de Ativos (Obras Principais + Gráficos R&B + Texturas) -->
+    <a-assets>
+      <!-- 3 Obras Principais Interativas -->
+      <img id="rnb-art-1" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1000&q=85" crossorigin="anonymous">
+      <img id="rnb-art-2" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=85" crossorigin="anonymous">
+      <img id="rnb-art-3" src="https://images.unsplash.com/photo-1483412033650-1015ddeb83d1?auto=format&fit=crop&w=1000&q=85" crossorigin="anonymous">
+
+      <!-- Textura de Madeira Mogno -->
+      <img id="wood-tex" src="https://images.unsplash.com/photo-1546484396-fb3fc6f95f98?auto=format&fit=crop&w=1000&q=80" crossorigin="anonymous">
+
+      <!-- Desenho Gráfico R&B 1 (Parede Esquerda): Saxofone Art Déco, Vinil Soul Grooves, Ondas Sonoras, Notas e Equalizador Analógico -->
+      <img id="rnb-graphic-left" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420' viewBox='0 0 900 420'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- Moldura Art Deco Minimalista --%3E%3Cpath d='M30 50 L110 50 M30 50 L30 120 M870 370 L790 370 M870 370 L870 300' stroke='%23d4af37' stroke-width='2.5' opacity='0.75'/%3E%3Cpath d='M42 62 L95 62 M42 62 L42 105 M858 358 L805 358 M858 358 L858 315' stroke='%23e09f5a' stroke-width='1.5' opacity='0.6'/%3E%3C!-- Disco de Vinil Estilizado Soul Grooves --%3E%3Ccircle cx='175' cy='210' r='115' stroke='%23d4af37' stroke-width='3'/%3E%3Ccircle cx='175' cy='210' r='96' stroke='%23e09f5a' stroke-width='1.5' stroke-dasharray='18 8 4 8'/%3E%3Ccircle cx='175' cy='210' r='76' stroke='%23f5e6d3' stroke-width='1.2' opacity='0.75'/%3E%3Ccircle cx='175' cy='210' r='56' stroke='%23d4af37' stroke-width='1.8' stroke-dasharray='26 10'/%3E%3Ccircle cx='175' cy='210' r='34' stroke='%23e09f5a' stroke-width='2.5'/%3E%3Ccircle cx='175' cy='210' r='10' fill='%23d4af37' stroke='%23f5e6d3' stroke-width='2'/%3E%3C!-- Ondas Sonoras Ritmicas Conectando ao Saxofone --%3E%3Cpath d='M305 210 Q335 140 365 210 T425 210 T485 210' stroke='%23e09f5a' stroke-width='3'/%3E%3Cpath d='M305 210 Q335 280 365 210 T425 210 T485 210' stroke='%23f5e6d3' stroke-width='1.8' opacity='0.75'/%3E%3C!-- Silhueta Geometrica Art Deco de Saxofone --%3E%3Cpath d='M530 75 L552 88 L545 102 L565 118 L565 268 C565 318 625 325 636 278 L644 235 L616 226 L678 196 L666 262 C652 348 532 356 532 272 L532 115 L516 98 Z' stroke='%23d4af37' stroke-width='3.5'/%3E%3Cpath d='M546 135 L556 135 M546 155 L556 155 M546 175 L556 175 M546 195 L556 195 M546 215 L556 215' stroke='%23f5e6d3' stroke-width='2.5'/%3E%3C!-- Notas Musicais Flutuantes --%3E%3Ccircle cx='695' cy='140' r='9' fill='%23d4af37'/%3E%3Cpath d='M703 140 L703 95 L732 88 L732 132' stroke='%23d4af37' stroke-width='3'/%3E%3Ccircle cx='724' cy='132' r='9' fill='%23d4af37'/%3E%3Ccircle cx='455' cy='115' r='8' fill='%23e09f5a'/%3E%3Cpath d='M462 115 L462 72 Q478 80 475 94' stroke='%23e09f5a' stroke-width='2.8'/%3E%3C!-- Barras de Equalizador Analogico R%26B --%3E%3Cline x1='745' y1='295' x2='745' y2='225' stroke='%23d4af37' stroke-width='5'/%3E%3Cline x1='762' y1='295' x2='762' y2='185' stroke='%23e09f5a' stroke-width='5'/%3E%3Cline x1='779' y1='295' x2='779' y2='205' stroke='%23f5e6d3' stroke-width='5'/%3E%3Cline x1='796' y1='295' x2='796' y2='165' stroke='%23d4af37' stroke-width='5'/%3E%3Cline x1='813' y1='295' x2='813' y2='215' stroke='%23e09f5a' stroke-width='5'/%3E%3Cline x1='830' y1='295' x2='830' y2='245' stroke='%23f5e6d3' stroke-width='5'/%3E%3Cline x1='735' y1='308' x2='840' y2='308' stroke='%23d4af37' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E">
+
+      <!-- Desenho Gráfico R&B 2 (Parede Direita): Clave de Sol, Fita Cassete Retrô, Fones Vintage, Microfone Clássico e Ondas Acústicas -->
+      <img id="rnb-graphic-right" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420' viewBox='0 0 900 420'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- Cantoneiras Art Deco --%3E%3Cpath d='M30 370 L110 370 M30 370 L30 300 M870 50 L790 50 M870 50 L870 120' stroke='%23d4af37' stroke-width='2.5' opacity='0.75'/%3E%3C!-- Microfone Classico Motown --%3E%3Crect x='95' y='115' width='44' height='68' rx='22' stroke='%23d4af37' stroke-width='3'/%3E%3Cline x1='98' y1='136' x2='136' y2='136' stroke='%23f5e6d3' stroke-width='1.8'/%3E%3Cline x1='96' y1='149' x2='138' y2='149' stroke='%23e09f5a' stroke-width='1.8'/%3E%3Cline x1='98' y1='162' x2='136' y2='162' stroke='%23f5e6d3' stroke-width='1.8'/%3E%3Cpath d='M84 152 C84 195 150 195 150 152' stroke='%23e09f5a' stroke-width='2.8'/%3E%3Cline x1='117' y1='185' x2='117' y2='285' stroke='%23d4af37' stroke-width='3.5'/%3E%3Cpath d='M88 285 L146 285' stroke='%23d4af37' stroke-width='4'/%3E%3C!-- Clave de Sol Estilizada Entrelacada --%3E%3Cpath d='M255 295 C235 295 225 278 238 265 C250 254 268 268 262 288 C252 315 212 308 212 268 C212 215 278 182 278 122 C278 92 260 76 248 92 C236 108 248 165 258 235 L264 315 C265 332 248 342 236 332' stroke='%23f5e6d3' stroke-width='3.2'/%3E%3C!-- Fita Cassete Retro R%26B --%3E%3Crect x='345' y='135' width='215' height='136' rx='14' stroke='%23d4af37' stroke-width='3.2'/%3E%3Crect x='365' y='153' width='175' height='68' rx='6' stroke='%23e09f5a' stroke-width='1.8'/%3E%3Ccircle cx='408' cy='187' r='20' stroke='%23f5e6d3' stroke-width='2.5'/%3E%3Ccircle cx='408' cy='187' r='7' stroke='%23d4af37' stroke-width='2'/%3E%3Ccircle cx='497' cy='187' r='20' stroke='%23f5e6d3' stroke-width='2.5'/%3E%3Ccircle cx='497' cy='187' r='7' stroke='%23d4af37' stroke-width='2'/%3E%3Crect x='436' y='175' width='33' height='24' rx='3' stroke='%23d4af37' stroke-width='1.5'/%3E%3Cpath d='M378 271 L392 242 L513 242 L527 271' stroke='%23e09f5a' stroke-width='2'/%3E%3C!-- Ondas Acusticas --%3E%3Cpath d='M585 180 Q602 203 585 226 M602 165 Q626 203 602 241' stroke='%23e09f5a' stroke-width='2.6'/%3E%3C!-- Fones de Ouvido Vintage --%3E%3Cpath d='M665 215 C665 140 785 140 785 215' stroke='%23d4af37' stroke-width='4'/%3E%3Cpath d='M676 212 C676 154 774 154 774 212' stroke='%23f5e6d3' stroke-width='1.6' opacity='0.8'/%3E%3Crect x='650' y='205' width='24' height='54' rx='10' stroke='%23e09f5a' stroke-width='3'/%3E%3Crect x='776' y='205' width='24' height='54' rx='10' stroke='%23e09f5a' stroke-width='3'/%3E%3C!-- Notas Flutuantes --%3E%3Ccircle cx='712' cy='242' r='7' fill='%23d4af37'/%3E%3Cpath d='M718 242 L718 206 L740 200 L740 235' stroke='%23d4af37' stroke-width='2.5'/%3E%3Ccircle cx='734' cy='235' r='7' fill='%23d4af37'/%3E%3C/g%3E%3C/svg%3E">
+
+      <!-- Ornamento Gráfico Vertical R&B (Faixas Laterais da Parede do Fundo) -->
+      <img id="rnb-graphic-pillar" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='620' viewBox='0 0 220 620'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='24' y='24' width='172' height='572' stroke='%23d4af37' stroke-width='2' opacity='0.65'/%3E%3Crect x='34' y='34' width='152' height='552' stroke='%23e09f5a' stroke-width='1.2' stroke-dasharray='12 8' opacity='0.55'/%3E%3C!-- Losango Art Deco Superior --%3E%3Cpolygon points='110,65 148,110 110,155 72,110' stroke='%23d4af37' stroke-width='2.5'/%3E%3Ccircle cx='110' cy='110' r='16' stroke='%23f5e6d3' stroke-width='1.8'/%3E%3C!-- Onda Sonora Vertical Central --%3E%3Cpath d='M110 185 Q148 215 110 245 T110 305 T110 365 T110 425' stroke='%23e09f5a' stroke-width='2.8'/%3E%3Cpath d='M110 185 Q72 215 110 245 T110 305 T110 365 T110 425' stroke='%23f5e6d3' stroke-width='1.6' opacity='0.75'/%3E%3C!-- Nota Musical Estilizada Inferior --%3E%3Ccircle cx='96' cy='515' r='10' fill='%23d4af37'/%3E%3Cpath d='M105 515 L105 462 L134 454 L134 506' stroke='%23d4af37' stroke-width='3'/%3E%3Ccircle cx='125' cy='506' r='10' fill='%23d4af37'/%3E%3C/g%3E%3C/svg%3E">
+    </a-assets>
+
+    <!-- Câmera e Rig de Navegação -->
+    <a-entity id="camera-rig" position="0 0 4.6">
+      <a-camera position="0 1.65 0" look-controls="pointerLockEnabled: false" wasd-controls="acceleration: 24">
+        <a-cursor
+          color="#d4af37"
+          scale="0.7 0.7 0.7"
+          fuse="false"
+          raycaster="objects: .clickable"
+          material="color: #d4af37; shader: flat; opacity: 0.85">
+        </a-cursor>
+      </a-camera>
+    </a-entity>
+
+    <!-- ILUMINAÇÃO AMBIENTE & R&B LOUNGE (MARROM CAFÉ, CARAMELO & DOURADO QUENTE) -->
+    <a-light type="ambient" color="#5c3319" intensity="1.35"></a-light>
+    <a-light type="hemisphere" color="#e09f5a" ground-color="#1a0c06" intensity="0.85"></a-light>
+
+    <!-- Luzes Pontuais Atmosféricas (Âmbar / Caramelo) -->
+    <a-light type="point" color="#d4884a" intensity="1.4" distance="14" position="-5.5 3.4 -1"></a-light>
+    <a-light type="point" color="#d4884a" intensity="1.4" distance="14" position="5.5 3.4 -1"></a-light>
+    <a-light type="point" color="#f5b971" intensity="1.15" distance="12" position="0 3.6 2.5"></a-light>
+
+    <!-- Holofotes (Spotlights) nas 3 Obras Principais -->
+    <a-light type="spot" color="#ffe4b5" intensity="2.6" angle="36" penumbra="0.55" position="-4.2 3.9 -2.3" target="#artwork-1"></a-light>
+    <a-light type="spot" color="#ffe4b5" intensity="2.8" angle="36" penumbra="0.55" position="0 3.9 -2.3" target="#artwork-2"></a-light>
+    <a-light type="spot" color="#ffe4b5" intensity="2.6" angle="36" penumbra="0.55" position="4.2 3.9 -2.3" target="#artwork-3"></a-light>
+
+    <!-- ARQUITETURA DA SALA (MARROM CAFÉ, MOGNO & DETALHES DOURADOS) -->
+    <!-- Piso de Madeira Polida -->
+    <a-plane position="0 0 0" rotation="-90 0 0" width="16" height="14" material="src: #wood-tex; color: #3a1d0e; repeat: 6 6; roughness: 0.25; metalness: 0.15"></a-plane>
+
+    <!-- Tapete Central Marrom Café com Borda Dourada -->
+    <a-box position="0 0.008 0.4" width="8.4" height="0.015" depth="6.4" color="#d4af37" material="metalness: 0.6; roughness: 0.3"></a-box>
+    <a-box position="0 0.014 0.4" width="8.1" height="0.016" depth="6.1" color="#1e0f07" material="roughness: 0.92"></a-box>
+    <a-box position="0 0.017 0.4" width="7.7" height="0.016" depth="5.7" color="#2e170c" material="roughness: 0.95"></a-box>
+
+    <!-- Teto com Sanca Iluminada em Âmbar/Caramelo -->
+    <a-plane position="0 4.5 0" rotation="90 0 0" width="16" height="14" color="#140a05"></a-plane>
+    <a-box position="0 4.42 -0.5" width="11.5" height="0.08" depth="9.5" color="#241209"></a-box>
+    <a-box position="0 4.38 -5.2" width="11.5" height="0.04" depth="0.06" color="#e09f5a" material="emissive: #b86b35; emissiveIntensity: 1.5"></a-box>
+    <a-box position="0 4.38 4.2" width="11.5" height="0.04" depth="0.06" color="#e09f5a" material="emissive: #b86b35; emissiveIntensity: 1.5"></a-box>
+    <a-box position="-5.75 4.38 -0.5" width="0.06" height="0.04" depth="9.5" color="#e09f5a" material="emissive: #b86b35; emissiveIntensity: 1.5"></a-box>
+    <a-box position="5.75 4.38 -0.5" width="0.06" height="0.04" depth="9.5" color="#e09f5a" material="emissive: #b86b35; emissiveIntensity: 1.5"></a-box>
+
+    <!-- Parede do Fundo (Marrom R&B Intenso + Painel Inferior Mogno + Friso Dourado + Rodapé Neon Âmbar) -->
+    <a-plane position="0 2.25 -5" rotation="0 0 0" width="16" height="4.5" color="#2b150b" material="roughness: 0.85"></a-plane>
+    <a-box position="0 0.52 -4.96" width="16" height="1.04" depth="0.06" material="src: #wood-tex; color: #1c0d06; repeat: 8 1; roughness: 0.35"></a-box>
+    <a-box position="0 1.05 -4.94" width="16" height="0.04" depth="0.08" color="#d4af37" material="metalness: 0.75; roughness: 0.25"></a-box>
+    <a-box position="0 0.04 -4.93" width="16" height="0.03" depth="0.04" color="#f5b971" material="emissive: #b86b35; emissiveIntensity: 1.8"></a-box>
+
+    <!-- Parede Esquerda -->
+    <a-plane position="-8 2.25 0" rotation="0 90 0" width="14" height="4.5" color="#241209" material="roughness: 0.85"></a-plane>
+    <a-box position="-7.96 0.52 0" rotation="0 90 0" width="14" height="1.04" depth="0.06" material="src: #wood-tex; color: #190b05; repeat: 7 1; roughness: 0.35"></a-box>
+    <a-box position="-7.94 1.05 0" rotation="0 90 0" width="14" height="0.04" depth="0.08" color="#d4af37" material="metalness: 0.75; roughness: 0.25"></a-box>
+    <a-box position="-7.93 0.04 0" rotation="0 90 0" width="14" height="0.03" depth="0.04" color="#f5b971" material="emissive: #b86b35; emissiveIntensity: 1.8"></a-box>
+
+    <!-- Parede Direita -->
+    <a-plane position="8 2.25 0" rotation="0 -90 0" width="14" height="4.5" color="#241209" material="roughness: 0.85"></a-plane>
+    <a-box position="7.96 0.52 0" rotation="0 -90 0" width="14" height="1.04" depth="0.06" material="src: #wood-tex; color: #190b05; repeat: 7 1; roughness: 0.35"></a-box>
+    <a-box position="7.94 1.05 0" rotation="0 -90 0" width="14" height="0.04" depth="0.08" color="#d4af37" material="metalness: 0.75; roughness: 0.25"></a-box>
+    <a-box position="7.93 0.04 0" rotation="0 -90 0" width="14" height="0.03" depth="0.04" color="#f5b971" material="emissive: #b86b35; emissiveIntensity: 1.8"></a-box>
+
+    <!-- Parede Traseira (Atrás do visitante) -->
+    <a-plane position="0 2.25 7" rotation="0 180 0" width="16" height="4.5" color="#241209" material="roughness: 0.85"></a-plane>
+    <a-box position="0 0.52 6.96" width="16" height="1.04" depth="0.06" material="src: #wood-tex; color: #190b05; repeat: 8 1; roughness: 0.35"></a-box>
+    <a-box position="0 1.05 6.94" width="16" height="0.04" depth="0.08" color="#d4af37" material="metalness: 0.75; roughness: 0.25"></a-box>
+
+    <!-- LETREIRO LUMINOSO PRINCIPAL: "GALERIA ART&B" -->
+    <a-entity position="0 3.72 -4.92">
+      <!-- Placa de fundo Marrom Café / Mogno Escuro -->
+      <a-box width="5.2" height="0.62" depth="0.06" color="#170b05" material="roughness: 0.35; metalness: 0.25"></a-box>
+      <!-- Moldura Dourada Brilhante -->
+      <a-box width="5.3" height="0.68" depth="0.04" position="0 0 -0.015" color="#d4af37" material="metalness: 0.85; roughness: 0.2; emissive: #7a5210; emissiveIntensity: 0.45"></a-box>
+      <!-- Texto Principal -->
+      <a-text
+        value="GALERIA ART&B"
+        align="center"
+        width="8.5"
+        color="#fde68a"
+        font="mozillavr"
+        letter-spacing="4"
+        position="0 0.03 0.04">
+      </a-text>
+      <!-- Subtítulo Discreto -->
+      <a-text
+        value="CLASSIC R&B  •  SOUL  •  VINYL ARCHIVE"
+        align="center"
+        width="3.6"
+        color="#e09f5a"
+        letter-spacing="3"
+        position="0 -0.18 0.04">
+      </a-text>
+      <!-- Luz de Destaque no Letreiro -->
+      <a-light type="point" color="#ffd27d" intensity="0.9" distance="4" position="0 0 0.45"></a-light>
+    </a-entity>
+
+    <!-- DESENHOS GRÁFICOS NAS PAREDES INSPIRADOS NO R&B -->
+    <!-- Parede Esquerda: Composição Gráfica Saxofone, Vinil Soul Grooves, Ondas e Equalizador -->
+    <a-plane
+      position="-7.985 2.55 -0.2"
+      rotation="0 90 0"
+      width="5.6"
+      height="2.6"
+      material="src: #rnb-graphic-left; transparent: true; alphaTest: 0.05; shader: flat">
+    </a-plane>
+
+    <!-- Parede Direita: Composição Gráfica Clave de Sol, Fita Cassete, Fones Vintage e Microfone -->
+    <a-plane
+      position="7.985 2.55 -0.2"
+      rotation="0 -90 0"
+      width="5.6"
+      height="2.6"
+      material="src: #rnb-graphic-right; transparent: true; alphaTest: 0.05; shader: flat">
+    </a-plane>
+
+    <!-- Parede do Fundo (Faixas Laterais Externas aos 3 Quadros): Ornamentos Verticais R&B -->
+    <a-plane
+      position="-6.65 2.38 -4.985"
+      rotation="0 0 0"
+      width="0.95"
+      height="2.45"
+      material="src: #rnb-graphic-pillar; transparent: true; alphaTest: 0.05; shader: flat">
+    </a-plane>
+    <a-plane
+      position="6.65 2.38 -4.985"
+      rotation="0 0 0"
+      width="0.95"
+      height="2.45"
+      material="src: #rnb-graphic-pillar; transparent: true; alphaTest: 0.05; shader: flat">
+    </a-plane>
+
+    <!-- AS 3 OBRAS EXPOSTAS INTERATIVAS (PAREDE DO FUNDO) -->
+
+    <!-- OBRA 1: Esquerda (Anos 70 - Era Motown & Soul Analógico) -->
+    <a-entity id="artwork-1" position="-4.2 2.22 -4.88">
+      <!-- Moldura Dourada -->
+      <a-box width="2.34" height="1.78" depth="0.08" color="#d4af37" material="metalness: 0.8; roughness: 0.22"></a-box>
+      <a-box width="2.18" height="1.62" depth="0.09" color="#1a0c06" material="roughness: 0.5"></a-box>
+      <!-- Tela Clicável -->
+      <a-plane
+        class="clickable"
+        artwork-listener="artId: 1"
+        position="0 0 0.052"
+        width="2.06"
+        height="1.5"
+        material="src: #rnb-art-1; shader: flat">
+      </a-plane>
+      <!-- Plaqueta Descritiva -->
+      <a-entity position="0 -1.08 0.02">
+        <a-box width="1.55" height="0.24" depth="0.02" color="#1a0c06"></a-box>
+        <a-box width="1.58" height="0.26" depth="0.015" position="0 0 -0.005" color="#d4af37" material="metalness: 0.75"></a-box>
+        <a-text value="VELVET GROOVE (1974)\nClique para explorar" align="center" width="2.1" color="#fde68a" position="0 0.01 0.015"></a-text>
+      </a-entity>
+    </a-entity>
+
+    <!-- OBRA 2: Centro (Anos 80 - Quiet Storm & Neon Nocturne) -->
+    <a-entity id="artwork-2" position="0 2.22 -4.88">
+      <!-- Moldura Dourada -->
+      <a-box width="2.48" height="1.88" depth="0.08" color="#d4af37" material="metalness: 0.8; roughness: 0.22"></a-box>
+      <a-box width="2.32" height="1.72" depth="0.09" color="#1a0c06" material="roughness: 0.5"></a-box>
+      <!-- Tela Clicável -->
+      <a-plane
+        class="clickable"
+        artwork-listener="artId: 2"
+        position="0 0 0.052"
+        width="2.2"
+        height="1.6"
+        material="src: #rnb-art-2; shader: flat">
+      </a-plane>
+      <!-- Plaqueta Descritiva -->
+      <a-entity position="0 -1.13 0.02">
+        <a-box width="1.65" height="0.24" depth="0.02" color="#1a0c06"></a-box>
+        <a-box width="1.68" height="0.26" depth="0.015" position="0 0 -0.005" color="#d4af37" material="metalness: 0.75"></a-box>
+        <a-text value="MIDNIGHT SLOW JAM (1986)\nClique para explorar" align="center" width="2.1" color="#fde68a" position="0 0.01 0.015"></a-text>
+      </a-entity>
+    </a-entity>
+
+    <!-- OBRA 3: Direita (Anos 90 - Golden Era R&B & Neo-Soul) -->
+    <a-entity id="artwork-3" position="4.2 2.22 -4.88">
+      <!-- Moldura Dourada -->
+      <a-box width="2.34" height="1.78" depth="0.08" color="#d4af37" material="metalness: 0.8; roughness: 0.22"></a-box>
+      <a-box width="2.18" height="1.62" depth="0.09" color="#1a0c06" material="roughness: 0.5"></a-box>
+      <!-- Tela Clicável -->
+      <a-plane
+        class="clickable"
+        artwork-listener="artId: 3"
+        position="0 0 0.052"
+        width="2.06"
+        height="1.5"
+        material="src: #rnb-art-3; shader: flat">
+      </a-plane>
+      <!-- Plaqueta Descritiva -->
+      <a-entity position="0 -1.08 0.02">
+        <a-box width="1.55" height="0.24" depth="0.02" color="#1a0c06"></a-box>
+        <a-box width="1.58" height="0.26" depth="0.015" position="0 0 -0.005" color="#d4af37" material="metalness: 0.75"></a-box>
+        <a-text value="GOLDEN VINYL SOUL (1994)\nClique para explorar" align="center" width="2.1" color="#fde68a" position="0 0.01 0.015"></a-text>
+      </a-entity>
+    </a-entity>
+
+    <!-- DECORAÇÕES CLÁSSICAS DE R&B ANTIGO (70s–90s) -->
+
+    <!-- 1. PEDESTAL CENTRAL COM TOCA-DISCOS GIRATÓRIO & CRATE DE VINIS -->
+    <a-entity position="0 0 -0.8">
+      <!-- Pedestal Mogno & Dourado -->
+      <a-box position="0 0.45 0" width="1.15" height="0.9" depth="0.85" material="src: #wood-tex; color: #261208; roughness: 0.3"></a-box>
+      <a-box position="0 0.91 0" width="1.2" height="0.04" depth="0.9" color="#d4af37" material="metalness: 0.8; roughness: 0.25"></a-box>
+
+      <!-- Turntable (Toca-discos Vintage) -->
+      <a-box position="0 0.97 0" width="0.72" height="0.08" depth="0.54" color="#140a05" material="metalness: 0.4; roughness: 0.3"></a-box>
+      <!-- Disco de Vinil Girando -->
+      <a-entity position="-0.06 1.02 0" animation="property: rotation; to: 0 360 0; loop: true; dur: 4500; easing: linear">
+        <a-cylinder radius="0.22" height="0.008" color="#0d0d0d" material="roughness: 0.2; metalness: 0.6"></a-cylinder>
+        <!-- Rótulo Central Marrom Caramelo & Dourado -->
+        <a-cylinder position="0 0.005 0" radius="0.075" height="0.004" color="#6e3b1e"></a-cylinder>
+        <a-cylinder position="0 0.008 0" radius="0.012" height="0.005" color="#d4af37" material="metalness: 0.8"></a-cylinder>
+      </a-entity>
+      <!-- Braço da Agulha Dourado -->
+      <a-cylinder position="0.22 1.05 -0.14" radius="0.025" height="0.06" color="#d4af37" material="metalness: 0.85"></a-cylinder>
+      <a-box position="0.14 1.07 -0.02" rotation="0 -28 0" width="0.012" height="0.012" depth="0.28" color="#fde68a" material="metalness: 0.9"></a-box>
+
+      <!-- Crate (Caixote de Madeira com Discos de Vinil) ao lado do pedestal -->
+      <a-entity position="0.92 0 0.1" rotation="0 -18 0">
+        <a-box position="0 0.18 0" width="0.44" height="0.36" depth="0.42" material="src: #wood-tex; color: #4a2512"></a-box>
+        <a-box position="0 0.26 -0.1" rotation="-12 0 0" width="0.36" height="0.36" depth="0.015" color="#6e3b1e"></a-box>
+        <a-box position="0 0.26 -0.03" rotation="-8 0 0" width="0.36" height="0.36" depth="0.015" color="#d4af37"></a-box>
+        <a-box position="0 0.26 0.04" rotation="-4 0 0" width="0.36" height="0.36" depth="0.015" color="#3d1f10"></a-box>
+        <a-box position="0 0.26 0.11" rotation="2 0 0" width="0.36" height="0.36" depth="0.015" color="#b86b35"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <!-- 2. MICROFONE RETRÔ ESTILO MOTOWN -->
+    <a-entity position="-1.55 0 -1.55" rotation="0 25 0">
+      <a-cylinder position="0 0.03 0" radius="0.22" height="0.06" color="#1a0c06" material="metalness: 0.7"></a-cylinder>
+      <a-cylinder position="0 0.07 0" radius="0.18" height="0.02" color="#d4af37" material="metalness: 0.85"></a-cylinder>
+      <a-cylinder position="0 0.78 0" radius="0.018" height="1.4" color="#e5e7eb" material="metalness: 0.9; roughness: 0.15"></a-cylinder>
+      <!-- Cápsula Retrô Cromada -->
+      <a-box position="0 1.54 0" width="0.09" height="0.14" depth="0.08" color="#f3f4f6" material="metalness: 0.92; roughness: 0.12"></a-box>
+      <a-box position="0 1.54 0" width="0.096" height="0.02" depth="0.086" color="#d4af37" material="metalness: 0.85"></a-box>
+    </a-entity>
+
+    <!-- 3. CAIXAS DE SOM VINTAGE DE MADEIRA (ESTÉREO ANALÓGICO) -->
+    <!-- Caixa Esquerda -->
+    <a-entity position="-6.4 0 -4.2" rotation="0 22 0">
+      <a-box position="0 0.55 0" width="0.68" height="1.1" depth="0.52" material="src: #wood-tex; color: #3d1f10; roughness: 0.35"></a-box>
+      <a-box position="0 0.55 0.265" width="0.6" height="1.0" depth="0.01" color="#140a05"></a-box>
+      <a-cylinder position="0 0.36 0.27" rotation="90 0 0" radius="0.19" height="0.02" color="#261208"></a-cylinder>
+      <a-torus position="0 0.36 0.275" radius="0.19" radius-tubular="0.012" color="#d4af37" material="metalness: 0.85"></a-torus>
+      <a-cylinder position="0 0.78 0.27" rotation="90 0 0" radius="0.11" height="0.02" color="#261208"></a-cylinder>
+      <a-torus position="0 0.78 0.275" radius="0.11" radius-tubular="0.01" color="#d4af37" material="metalness: 0.85"></a-torus>
+    </a-entity>
+
+    <!-- Caixa Direita -->
+    <a-entity position="6.4 0 -4.2" rotation="0 -22 0">
+      <a-box position="0 0.55 0" width="0.68" height="1.1" depth="0.52" material="src: #wood-tex; color: #3d1f10; roughness: 0.35"></a-box>
+      <a-box position="0 0.55 0.265" width="0.6" height="1.0" depth="0.01" color="#140a05"></a-box>
+      <a-cylinder position="0 0.36 0.27" rotation="90 0 0" radius="0.19" height="0.02" color="#261208"></a-cylinder>
+      <a-torus position="0 0.36 0.275" radius="0.19" radius-tubular="0.012" color="#d4af37" material="metalness: 0.85"></a-torus>
+      <a-cylinder position="0 0.78 0.27" rotation="90 0 0" radius="0.11" height="0.02" color="#261208"></a-cylinder>
+      <a-torus position="0 0.78 0.275" radius="0.11" radius-tubular="0.01" color="#d4af37" material="metalness: 0.85"></a-torus>
+    </a-entity>
+
+    <!-- 4. DISCOS DE OURO & PLATINA EMOLDURADOS NAS PAREDES LATERAIS -->
+    <!-- Parede Esquerda (Fundo) -->
+    <a-entity position="-7.93 2.4 -3.6" rotation="0 90 0">
+      <a-box width="0.82" height="1.05" depth="0.04" color="#140a05"></a-box>
+      <a-box width="0.86" height="1.09" depth="0.03" position="0 0 -0.01" color="#d4af37" material="metalness: 0.85"></a-box>
+      <a-cylinder position="0 0.14 0.025" rotation="90 0 0" radius="0.28" height="0.01" color="#fbbf24" material="metalness: 0.9; roughness: 0.15"></a-cylinder>
+      <a-cylinder position="0 0.14 0.032" rotation="90 0 0" radius="0.09" height="0.01" color="#3d1f10"></a-cylinder>
+      <a-box position="0 -0.32 0.025" width="0.54" height="0.16" depth="0.01" color="#d4af37" material="metalness: 0.8"></a-box>
+    </a-entity>
+
+    <!-- Parede Direita (Fundo) -->
+    <a-entity position="7.93 2.4 -3.6" rotation="0 -90 0">
+      <a-box width="0.82" height="1.05" depth="0.04" color="#140a05"></a-box>
+      <a-box width="0.86" height="1.09" depth="0.03" position="0 0 -0.01" color="#d4af37" material="metalness: 0.85"></a-box>
+      <a-cylinder position="0 0.14 0.025" rotation="90 0 0" radius="0.28" height="0.01" color="#e5e7eb" material="metalness: 0.92; roughness: 0.12"></a-cylinder>
+      <a-cylinder position="0 0.14 0.032" rotation="90 0 0" radius="0.09" height="0.01" color="#3d1f10"></a-cylinder>
+      <a-box position="0 -0.32 0.025" width="0.54" height="0.16" depth="0.01" color="#d4af37" material="metalness: 0.8"></a-box>
+    </a-entity>
+
+    <!-- 5. SOFÁS LOUNGE DE VELUDO MARROM, MESINHAS, TAÇAS, VELA & BOOMBOX COM FITAS CASSETE -->
+    <!-- Sofá & Mesinha Esquerda -->
+    <a-entity position="-6.2 0 1.4" rotation="0 90 0">
+      <!-- Sofá Veludo Marrom Chocolate / Avelã -->
+      <a-box position="0 0.26 0" width="2.3" height="0.36" depth="0.88" color="#3d1f10" material="roughness: 0.9"></a-box>
+      <a-box position="0 0.62 -0.34" width="2.3" height="0.62" depth="0.22" color="#2e170c" material="roughness: 0.9"></a-box>
+      <a-box position="-1.05 0.45 0" width="0.2" height="0.48" depth="0.88" color="#2e170c" material="roughness: 0.9"></a-box>
+      <a-box position="1.05 0.45 0" width="0.2" height="0.48" depth="0.88" color="#2e170c" material="roughness: 0.9"></a-box>
+      <!-- Pés Dourados -->
+      <a-cylinder position="-1.02 0.06 0.34" radius="0.025" height="0.12" color="#d4af37" material="metalness: 0.85"></a-cylinder>
+      <a-cylinder position="1.02 0.06 0.34" radius="0.025" height="0.12" color="#d4af37" material="metalness: 0.85"></a-cylinder>
+
+      <!-- Mesinha de Centro com Boombox Retrô e Fitas Cassete -->
+      <a-entity position="0 0 1.05">
+        <a-cylinder position="0 0.22 0" radius="0.04" height="0.44" color="#d4af37" material="metalness: 0.8"></a-cylinder>
+        <a-cylinder position="0 0.45 0" radius="0.52" height="0.03" color="#1a0c06" material="roughness: 0.2"></a-cylinder>
+        <a-torus position="0 0.45 0" rotation="90 0 0" radius="0.52" radius-tubular="0.012" color="#d4af37" material="metalness: 0.85"></a-torus>
+        <!-- Boombox Vintage -->
+        <a-box position="-0.08 0.58 -0.05" rotation="0 15 0" width="0.48" height="0.22" depth="0.16" color="#262626" material="metalness: 0.6"></a-box>
+        <a-cylinder position="-0.22 0.57 0.02" rotation="90 15 0" radius="0.075" height="0.02" color="#111"></a-cylinder>
+        <a-cylinder position="0.06 0.57 0.05" rotation="90 15 0" radius="0.075" height="0.02" color="#111"></a-cylinder>
+        <!-- Fitas Cassete Empilhadas -->
+        <a-box position="0.24 0.48 0.14" rotation="0 -25 0" width="0.12" height="0.02" depth="0.08" color="#b86b35"></a-box>
+        <a-box position="0.24 0.50 0.14" rotation="0 -10 0" width="0.12" height="0.02" depth="0.08" color="#d4af37"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <!-- Sofá & Mesinha Direita -->
+    <a-entity position="6.2 0 1.4" rotation="0 -90 0">
+      <!-- Sofá Veludo Marrom Chocolate / Avelã -->
+      <a-box position="0 0.26 0" width="2.3" height="0.36" depth="0.88" color="#3d1f10" material="roughness: 0.9"></a-box>
+      <a-box position="0 0.62 -0.34" width="2.3" height="0.62" depth="0.22" color="#2e170c" material="roughness: 0.9"></a-box>
+      <a-box position="-1.05 0.45 0" width="0.2" height="0.48" depth="0.88" color="#2e170c" material="roughness: 0.9"></a-box>
+      <a-box position="1.05 0.45 0" width="0.2" height="0.48" depth="0.88" color="#2e170c" material="roughness: 0.9"></a-box>
+      <!-- Pés Dourados -->
+      <a-cylinder position="-1.02 0.06 0.34" radius="0.025" height="0.12" color="#d4af37" material="metalness: 0.85"></a-cylinder>
+      <a-cylinder position="1.02 0.06 0.34" radius="0.025" height="0.12" color="#d4af37" material="metalness: 0.85"></a-cylinder>
+
+      <!-- Mesinha de Centro com Vela Aromática e Taças -->
+      <a-entity position="0 0 1.05">
+        <a-cylinder position="0 0.22 0" radius="0.04" height="0.44" color="#d4af37" material="metalness: 0.8"></a-cylinder>
+        <a-cylinder position="0 0.45 0" radius="0.52" height="0.03" color="#1a0c06" material="roughness: 0.2"></a-cylinder>
+        <a-torus position="0 0.45 0" rotation="90 0 0" radius="0.52" radius-tubular="0.012" color="#d4af37" material="metalness: 0.85"></a-torus>
+        <!-- Vela Aromática -->
+        <a-cylinder position="0 0.51 0" radius="0.05" height="0.1" color="#6e3b1e" material="opacity: 0.9"></a-cylinder>
+        <a-sphere position="0 0.58 0" radius="0.015" color="#fde68a" material="emissive: #f59e0b; emissiveIntensity: 2"></a-sphere>
+        <!-- Taças -->
+        <a-cylinder position="-0.18 0.52 0.12" radius="0.035" height="0.12" color="#fef3c7" material="opacity: 0.45; transparent: true"></a-cylinder>
+        <a-cylinder position="0.18 0.52 -0.1" radius="0.035" height="0.12" color="#fef3c7" material="opacity: 0.45; transparent: true"></a-cylinder>
+      </a-entity>
+    </a-entity>
+
+  </a-scene>
+
+  <!-- MODAL / OVERLAY GLASSMORPHISM EM MARROM CAFÉ E DOURADO -->
+  <div id="artwork-modal" class="rnb-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 opacity-0 transition-opacity duration-300" onclick="handleBackdropClick(event)">
+    <div id="modal-card" class="rnb-modal-surface border border-amber-500/40 rounded-3xl max-w-4xl w-full overflow-hidden transform scale-95 transition-transform duration-300 flex flex-col md:flex-row">
+      
+      <!-- Coluna da Imagem -->
+      <div class="md:w-1/2 bg-[#120804] relative flex items-center justify-center p-6 border-b md:border-b-0 md:border-r border-amber-700/35">
+        <div class="relative rounded-2xl overflow-hidden border-2 border-amber-500/50 shadow-[0_15px_40px_rgba(0,0,0,0.85)]">
+          <img id="modal-image" src="" alt="Obra R&B" class="w-full h-64 sm:h-80 md:h-96 object-cover">
+        </div>
+        <span id="modal-era-badge" class="absolute top-9 left-9 bg-[#1a0c06]/90 backdrop-blur-md border border-amber-400/50 text-amber-300 text-[11px] font-semibold uppercase tracking-widest px-3 py-1 rounded-full">
+          Era R&amp;B
+        </span>
+      </div>
+
+      <!-- Coluna de Informações -->
+      <div class="md:w-1/2 p-6 sm:p-8 flex flex-col justify-between max-h-[82vh] overflow-y-auto">
+        <div>
+          <div class="flex justify-between items-start gap-4">
+            <div>
+              <p id="modal-subtitle" class="text-xs uppercase tracking-[0.22em] text-amber-400/90 font-semibold">Acervo Galeria ART&amp;B</p>
+              <h2 id="modal-title" class="font-serif italic text-2xl sm:text-3xl font-bold gold-gradient-text mt-1">
+                Título da Obra
+              </h2>
+            </div>
+            <button onclick="closeArtworkModal()" class="p-2 rounded-xl bg-[#2a150b] hover:bg-[#4a2512] text-amber-200 border border-amber-600/40 transition-colors" aria-label="Fechar">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="mt-5 grid grid-cols-2 gap-3 bg-[#160a05]/80 border border-amber-800/40 rounded-2xl p-3.5">
+            <div>
+              <span class="block text-[10px] uppercase tracking-wider text-amber-300/60">Artista / Curadoria</span>
+              <span id="modal-artist" class="text-xs sm:text-sm font-medium text-amber-100">Curadoria ART&amp;B</span>
+            </div>
+            <div>
+              <span class="block text-[10px] uppercase tracking-wider text-amber-300/60">Ano / Movimento</span>
+              <span id="modal-year" class="text-xs sm:text-sm font-medium text-amber-200">1974 • Soul Analógico</span>
+            </div>
+          </div>
+
+          <p id="modal-description" class="mt-5 text-sm leading-relaxed text-amber-100/85">
+            Descrição detalhada da obra...
+          </p>
+
+          <div class="mt-5 pt-4 border-t border-amber-800/40">
+            <span class="block text-[10px] uppercase tracking-widest text-amber-400/80 mb-2">Trilha &amp; Atmosfera Sonora</span>
+            <div class="flex items-center gap-3 bg-[#180b05] border border-amber-700/40 rounded-xl px-3.5 py-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+              <span id="modal-track" class="text-xs font-medium text-amber-200">Warm Rhodes &amp; Vinyl Crackle (78 BPM)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex justify-end">
+          <button onclick="closeArtworkModal()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#6e3b1e] to-[#b86b35] hover:from-[#854724] hover:to-[#d4af37] text-amber-50 font-semibold text-xs uppercase tracking-wider shadow-lg transition-all">
+            Voltar à Galeria
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const artworksData = {
+      '1': {
+        title: 'Velvet Groove & Brass',
+        subtitle: 'Série Motown & Soul Clássico',
+        artist: 'Marcus Vance • Coleção ART&B',
+        year: '1974 • Soul Analógico',
+        era: 'Anos 70 • Soul',
+        image: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1000&q=85',
+        description: 'Homenagem à era de ouro das gravações analógicas em fita magnética. Os arranjos de metais quentes, baixos pulsantes e vocais carregados de emoção moldaram a identidade estética e sonora do R&B clássico nos anos 1970.',
+        track: 'Midnight Saxophone & Warm Tape (82 BPM)'
+      },
+      '2': {
+        title: 'Midnight Slow Jam',
+        subtitle: 'Série Quiet Storm & Nocturne',
+        artist: 'Elena Sterling • Coleção ART&B',
+        year: '1986 • Quiet Storm',
+        era: 'Anos 80 • Quiet Storm',
+        image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=85',
+        description: 'Inspirada nas transmissões de rádio noturnas conhecidas como Quiet Storm, esta obra captura o intimismo dos palcos iluminados por luz âmbar, sintetizadores aveludados e baladas envolventes que definiram o R&B sofisticado da década de 80.',
+        track: 'Velvet Rhodes & Slow Groove (74 BPM)'
+      },
+      '3': {
+        title: 'Golden Vinyl Soul',
+        subtitle: 'Série Golden Era R&B & Neo-Soul',
+        artist: 'Devon Brooks • Coleção ART&B',
+        year: '1994 • Neo-Soul & R&B',
+        era: 'Anos 90 • Golden Era',
+        image: 'https://images.unsplash.com/photo-1483412033650-1015ddeb83d1?auto=format&fit=crop&w=1000&q=85',
+        description: 'Celebrando a fusão entre batidas orgânicas, samples de vinil e harmonias vocais complexas dos anos 90. Uma peça que traduz o calor do som analógico girando a 33 RPM no coração da cultura R&B.',
+        track: 'Analog Crackle & Brown Sugar Bass (88 BPM)'
+      }
+    };
+
+    const modal = document.getElementById('artwork-modal');
+    const modalCard = document.getElementById('modal-card');
+
+    window.openArtworkModal = function (artId) {
+      const art = artworksData[artId];
+      if (!art) return;
+
+      document.getElementById('modal-image').src = art.image;
+      document.getElementById('modal-title').textContent = art.title;
+      document.getElementById('modal-subtitle').textContent = art.subtitle;
+      document.getElementById('modal-artist').textContent = art.artist;
+      document.getElementById('modal-year').textContent = art.year;
+      document.getElementById('modal-era-badge').textContent = art.era;
+      document.getElementById('modal-description').textContent = art.description;
+      document.getElementById('modal-track').textContent = art.track;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => {
+        modal.classList.remove('opacity-0');
+        modalCard.classList.remove('scale-95');
+        modalCard.classList.add('scale-100');
+      });
+    };
+
+    window.closeArtworkModal = function () {
+      modal.classList.add('opacity-0');
+      modalCard.classList.remove('scale-100');
+      modalCard.classList.add('scale-95');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }, 280);
+    };
+
+    window.handleBackdropClick = function (event) {
+      if (event.target === modal) {
+        closeArtworkModal();
+      }
+    };
+
+    window.resetCamera = function () {
+      const rig = document.getElementById('camera-rig');
+      if (rig) {
+        rig.setAttribute('position', '0 0 4.6');
+      }
+    };
+
+    window.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        closeArtworkModal();
+      }
+    });
+  </script>
+</body>
+</html>
