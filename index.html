@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GALERIA ART&B - Galeria Virtual 3D</title>
-  <!-- A-Frame Library -->
+  <!-- A-Frame Library v1.4.2 -->
   <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
   <!-- Fontes Google -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,7 +57,7 @@
       display: block;
     }
 
-    /* Custom scrollbar */
+    /* Barra de rolagem personalizada para o modal */
     ::-webkit-scrollbar {
       width: 6px;
     }
@@ -75,6 +75,401 @@
   </style>
 
   <script>
+    // Endpoints oficiais de miniatura/imagem do Google Drive para as 3 obras
+    const DRIVE_ART_URLS = {
+      '1': 'https://drive.google.com/thumbnail?id=1SP1yKUInWy9ZAGGhDu5Xf5-NK6xRDvb5&sz=w1600',
+      '2': 'https://drive.google.com/thumbnail?id=1oLzLhRlUBOyi5x0yygERJd8RadRxvsSN&sz=w1600',
+      '3': 'https://drive.google.com/thumbnail?id=1I2duCFPPd9l7lcJ4ZH7p_cvEUJg5ebZC&sz=w1600'
+    };
+
+    // Fallback seguro para textura de madeira mogno
+    const WOOD_FALLBACK_URL = 'https://placehold.co/1000x1000/261208/d4af37?text=MOGNO+ART%26B';
+
+    // Cache de data URLs gerados proceduralmente em canvas para cada obra
+    const proceduralArtworkCache = {};
+
+    /**
+     * Gera arte procedural em Canvas para cada obra caso o Google Drive falhe ou sofra bloqueio CORS.
+     * - Obra 1: Cerâmica terracota com cerejeira rosada, sol amarelo e gramado verde.
+     * - Obra 2: Serigrafia em tinta preta sobre tecido branco com pantera negra em salto e sol de raios pontiagudos.
+     * - Obra 3: Corte a laser de estrela de cinco pontas em amarelo vibrante no centro de base hexagonal em vermelho intenso.
+     */
+    function generateProceduralArtworkDataUrl(artId) {
+      if (proceduralArtworkCache[artId]) {
+        return proceduralArtworkCache[artId];
+      }
+
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1200;
+        canvas.height = 900;
+        const ctx = canvas.getContext('2d');
+
+        if (artId === '1') {
+          // Obra 1: Pintura sobre cerâmica terracota com cerejeira rosada, sol amarelo e gramado verde
+          const clayGrad = ctx.createLinearGradient(0, 0, 1200, 900);
+          clayGrad.addColorStop(0, '#c8643c');
+          clayGrad.addColorStop(0.55, '#b4532e');
+          clayGrad.addColorStop(1, '#8c3b1e');
+          ctx.fillStyle = clayGrad;
+          ctx.fillRect(0, 0, 1200, 900);
+
+          // Textura sutil de argila/cerâmica artesanal
+          ctx.strokeStyle = 'rgba(255, 224, 190, 0.08)';
+          ctx.lineWidth = 2;
+          for (let y = 24; y < 900; y += 28) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.quadraticCurveTo(600, y + ((y % 56 === 0) ? 8 : -8), 1200, y);
+            ctx.stroke();
+          }
+
+          // Amplo sol amarelo ao fundo
+          const sunGrad = ctx.createRadialGradient(840, 290, 20, 840, 290, 230);
+          sunGrad.addColorStop(0, '#fef08a');
+          sunGrad.addColorStop(0.7, '#facc15');
+          sunGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+          ctx.fillStyle = sunGrad;
+          ctx.beginPath();
+          ctx.arc(840, 290, 230, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(840, 290, 155, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Faixa verde inferior evocando gramado
+          const grassGrad = ctx.createLinearGradient(0, 680, 0, 900);
+          grassGrad.addColorStop(0, '#4d7c2b');
+          grassGrad.addColorStop(1, '#2f5219');
+          ctx.fillStyle = grassGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, 710);
+          ctx.quadraticCurveTo(360, 675, 720, 705);
+          ctx.quadraticCurveTo(980, 725, 1200, 695);
+          ctx.lineTo(1200, 900);
+          ctx.lineTo(0, 900);
+          ctx.closePath();
+          ctx.fill();
+
+          // Tronco escuro e galhos sinuosos da cerejeira
+          ctx.strokeStyle = '#2a1610';
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 34;
+          ctx.beginPath();
+          ctx.moveTo(390, 735);
+          ctx.bezierCurveTo(420, 580, 355, 450, 445, 310);
+          ctx.stroke();
+
+          ctx.lineWidth = 20;
+          ctx.beginPath();
+          ctx.moveTo(410, 480);
+          ctx.quadraticCurveTo(285, 415, 225, 325);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(425, 410);
+          ctx.quadraticCurveTo(565, 335, 655, 250);
+          ctx.stroke();
+
+          ctx.lineWidth = 13;
+          ctx.beginPath();
+          ctx.moveTo(438, 330);
+          ctx.quadraticCurveTo(370, 220, 315, 175);
+          ctx.moveTo(445, 310);
+          ctx.quadraticCurveTo(510, 210, 550, 165);
+          ctx.stroke();
+
+          // Flores rosadas com centro amarelado
+          const blossomCenters = [
+            [235, 320], [285, 285], [320, 175], [375, 210], [445, 170],
+            [510, 185], [555, 165], [645, 255], [585, 295], [485, 255],
+            [355, 345], [275, 375], [520, 340], [620, 215], [415, 145]
+          ];
+          blossomCenters.forEach(([bx, by], idx) => {
+            for (let p = 0; p < 5; p++) {
+              const angle = (p * Math.PI * 2) / 5 + (idx * 0.2);
+              const px = bx + Math.cos(angle) * 20;
+              const py = by + Math.sin(angle) * 20;
+              ctx.fillStyle = p % 2 === 0 ? '#f9a8d4' : '#f472b6';
+              ctx.beginPath();
+              ctx.arc(px, py, 16, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(bx, by, 7, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Pétalas dispersas no ar sugerindo brisa suave
+          const petals = [
+            [690, 340, 0.4], [745, 410, -0.6], [660, 470, 0.9],
+            [790, 495, 0.2], [590, 520, -0.4], [875, 445, 0.7]
+          ];
+          petals.forEach(([px, py, rot]) => {
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(rot);
+            ctx.fillStyle = '#fbcfe8';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 13, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+        } else if (artId === '2') {
+          // Obra 2: Serigrafia em tinta preta sobre tecido branco com pantera negra em salto e sol de raios pontiagudos
+          ctx.fillStyle = '#f8f6f0';
+          ctx.fillRect(0, 0, 1200, 900);
+
+          // Trama discreta de tecido de algodão branco
+          ctx.strokeStyle = 'rgba(24, 24, 27, 0.04)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 1200; i += 8) {
+            ctx.beginPath();
+            ctx.moveTo(i, 0);
+            ctx.lineTo(i, 900);
+            ctx.stroke();
+          }
+          for (let j = 0; j < 900; j += 8) {
+            ctx.beginPath();
+            ctx.moveTo(0, j);
+            ctx.lineTo(1200, j);
+            ctx.stroke();
+          }
+
+          // Sol de raios pontiagudos atrás da cabeça da pantera
+          const sunX = 765;
+          const sunY = 335;
+          const rayCount = 24;
+          ctx.fillStyle = '#111111';
+          for (let r = 0; r < rayCount; r++) {
+            const baseAngle = (r * Math.PI * 2) / rayCount;
+            const spread = 0.065;
+            const innerR = 115;
+            const outerR = r % 2 === 0 ? 275 : 215;
+
+            ctx.beginPath();
+            ctx.moveTo(sunX + Math.cos(baseAngle - spread) * innerR, sunY + Math.sin(baseAngle - spread) * innerR);
+            ctx.lineTo(sunX + Math.cos(baseAngle) * outerR, sunY + Math.sin(baseAngle) * outerR);
+            ctx.lineTo(sunX + Math.cos(baseAngle + spread) * innerR, sunY + Math.sin(baseAngle + spread) * innerR);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Núcleo do sol em serigrafia preta
+          ctx.beginPath();
+          ctx.arc(sunX, sunY, 118, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Recorte claro interno ao redor da silhueta da pantera para alto contraste
+          ctx.strokeStyle = '#f8f6f0';
+          ctx.lineWidth = 10;
+
+          // Pantera negra em salto dinâmico atravessando a composição
+          ctx.save();
+          ctx.translate(600, 490);
+          ctx.rotate(-0.24);
+
+          ctx.fillStyle = '#09090b';
+          // Corpo alongado em arco
+          ctx.beginPath();
+          ctx.moveTo(-290, 40);
+          ctx.bezierCurveTo(-150, -95, 60, -110, 235, -35);
+          ctx.lineTo(310, -78); // cabeça projetada à frente
+          ctx.lineTo(345, -45); // focinho
+          ctx.lineTo(302, -12); // queixo
+          ctx.bezierCurveTo(205, 25, 45, 38, -210, 78);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Orelhas pontiagudas da pantera
+          ctx.beginPath();
+          ctx.moveTo(275, -60);
+          ctx.lineTo(265, -96);
+          ctx.lineTo(295, -68);
+          ctx.closePath();
+          ctx.fill();
+
+          // Patas dianteiras estendidas no salto
+          ctx.lineWidth = 24;
+          ctx.strokeStyle = '#09090b';
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(205, -25);
+          ctx.lineTo(335, -135);
+          ctx.lineTo(385, -115);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(175, -10);
+          ctx.lineTo(275, -155);
+          ctx.lineTo(320, -150);
+          ctx.stroke();
+
+          // Patas traseiras impulsivas
+          ctx.beginPath();
+          ctx.moveTo(-235, 35);
+          ctx.lineTo(-375, -20);
+          ctx.lineTo(-425, 5);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(-200, 58);
+          ctx.lineTo(-320, 125);
+          ctx.lineTo(-365, 115);
+          ctx.stroke();
+
+          // Cauda longa e fluida
+          ctx.lineWidth = 18;
+          ctx.beginPath();
+          ctx.moveTo(-280, 48);
+          ctx.bezierCurveTo(-390, 95, -455, 25, -515, -45);
+          ctx.stroke();
+
+          // Olho intenso da pantera
+          ctx.fillStyle = '#f8f6f0';
+          ctx.beginPath();
+          ctx.ellipse(308, -48, 8, 4.5, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        } else {
+          // Obra 3: Corte a laser de estrela de cinco pontas em amarelo vibrante encaixada no centro de base hexagonal em vermelho intenso
+          ctx.fillStyle = '#140804';
+          ctx.fillRect(0, 0, 1200, 900);
+
+          const cx = 600;
+          const cy = 450;
+          const hexRadius = 355;
+
+          // Sombra profunda sob a peça recortada a laser
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+          ctx.shadowBlur = 32;
+          ctx.shadowOffsetY = 14;
+
+          // Base hexagonal em vermelho intenso
+          const redGrad = ctx.createLinearGradient(cx - hexRadius, cy - hexRadius, cx + hexRadius, cy + hexRadius);
+          redGrad.addColorStop(0, '#ef4444');
+          redGrad.addColorStop(0.5, '#dc2626');
+          redGrad.addColorStop(1, '#991b1b');
+
+          ctx.fillStyle = redGrad;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI / 3) * i - Math.PI / 6;
+            const hx = cx + Math.cos(angle) * hexRadius;
+            const hy = cy + Math.sin(angle) * hexRadius;
+            if (i === 0) ctx.moveTo(hx, hy);
+            else ctx.lineTo(hx, hy);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Borda de corte a laser no hexágono
+          ctx.strokeStyle = '#fca5a5';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI / 3) * i - Math.PI / 6;
+            const hx = cx + Math.cos(angle) * hexRadius;
+            const hy = cy + Math.sin(angle) * hexRadius;
+            if (i === 0) ctx.moveTo(hx, hy);
+            else ctx.lineTo(hx, hy);
+          }
+          ctx.closePath();
+          ctx.stroke();
+
+          // Cavidade/encaixe preciso no centro do hexágono para a estrela
+          const outerStarR = 215;
+          const innerStarR = 86;
+
+          ctx.fillStyle = '#450a0a';
+          ctx.beginPath();
+          for (let p = 0; p < 10; p++) {
+            const r = p % 2 === 0 ? outerStarR + 6 : innerStarR + 4;
+            const angle = (p * Math.PI) / 5 - Math.PI / 2;
+            const sx = cx + Math.cos(angle) * r;
+            const sy = cy + Math.sin(angle) * r;
+            if (p === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          // Estrela de cinco pontas em amarelo vibrante encaixada no centro
+          const yellowGrad = ctx.createRadialGradient(cx, cy, 15, cx, cy, outerStarR);
+          yellowGrad.addColorStop(0, '#fef08a');
+          yellowGrad.addColorStop(0.65, '#facc15');
+          yellowGrad.addColorStop(1, '#eab308');
+
+          ctx.fillStyle = yellowGrad;
+          ctx.strokeStyle = '#fef9c3';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          for (let p = 0; p < 10; p++) {
+            const r = p % 2 === 0 ? outerStarR : innerStarR;
+            const angle = (p * Math.PI) / 5 - Math.PI / 2;
+            const sx = cx + Math.cos(angle) * r;
+            const sy = cy + Math.sin(angle) * r;
+            if (p === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        const dataUrl = canvas.toDataURL('image/png');
+        proceduralArtworkCache[artId] = dataUrl;
+        return dataUrl;
+      } catch (err) {
+        console.warn('Falha ao gerar arte procedural em canvas para obra', artId, err);
+        return '';
+      }
+    }
+
+    // Aplica o fallback procedural em canvas à imagem do <a-assets> e ao plano 3D correspondente
+    function applyProceduralArtworkFallback(imgEl, artId) {
+      try {
+        const proceduralSrc = generateProceduralArtworkDataUrl(artId);
+        if (!proceduralSrc) return;
+
+        if (imgEl && imgEl.dataset.proceduralApplied !== 'true') {
+          imgEl.dataset.proceduralApplied = 'true';
+          imgEl.src = proceduralSrc;
+        }
+
+        const planeIdMap = {
+          '1': '#art-plane-1',
+          '2': '#art-plane-2',
+          '3': '#art-plane-3'
+        };
+        const planeEl = document.querySelector(planeIdMap[artId]);
+        if (planeEl) {
+          planeEl.setAttribute('material', { src: proceduralSrc, shader: 'flat' });
+        }
+      } catch (err) {
+        console.warn('Erro ao aplicar fallback procedural:', err);
+      }
+    }
+
+    // Fallback seguro para a textura de madeira mogno
+    function applyWoodFallback(imgEl) {
+      try {
+        if (!imgEl || imgEl.dataset.woodFallbackApplied === 'true') return;
+        imgEl.dataset.woodFallbackApplied = 'true';
+        imgEl.src = WOOD_FALLBACK_URL;
+      } catch (err) {
+        console.warn('Erro ao aplicar fallback de madeira:', err);
+      }
+    }
+
     // Componente A-Frame para interatividade (Hover e Clique nos quadros R&B)
     AFRAME.registerComponent('artwork-listener', {
       schema: {
@@ -169,23 +564,39 @@
     raycaster="objects: .clickable">
 
     <!-- Pré-carregamento de Ativos (Obras Principais + Gráficos R&B + Texturas) -->
-    <a-assets>
-      <!-- 3 Obras Principais Interativas -->
-      <img id="rnb-art-1" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1000&q=85" crossorigin="anonymous">
-      <img id="rnb-art-2" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=85" crossorigin="anonymous">
-      <img id="rnb-art-3" src="https://images.unsplash.com/photo-1483412033650-1015ddeb83d1?auto=format&fit=crop&w=1000&q=85" crossorigin="anonymous">
+    <a-assets timeout="12000">
+      <!-- 3 Obras Principais Interativas com endpoints do Google Drive e fallback procedural -->
+      <img
+        id="rnb-art-1"
+        src="https://drive.google.com/thumbnail?id=1SP1yKUInWy9ZAGGhDu5Xf5-NK6xRDvb5&sz=w1600"
+        crossorigin="anonymous"
+        onerror="applyProceduralArtworkFallback(this, '1')">
+      <img
+        id="rnb-art-2"
+        src="https://drive.google.com/thumbnail?id=1oLzLhRlUBOyi5x0yygERJd8RadRxvsSN&sz=w1600"
+        crossorigin="anonymous"
+        onerror="applyProceduralArtworkFallback(this, '2')">
+      <img
+        id="rnb-art-3"
+        src="https://drive.google.com/thumbnail?id=1I2duCFPPd9l7lcJ4ZH7p_cvEUJg5ebZC&sz=w1600"
+        crossorigin="anonymous"
+        onerror="applyProceduralArtworkFallback(this, '3')">
 
       <!-- Textura de Madeira Mogno -->
-      <img id="wood-tex" src="https://images.unsplash.com/photo-1546484396-fb3fc6f95f98?auto=format&fit=crop&w=1000&q=80" crossorigin="anonymous">
+      <img
+        id="wood-tex"
+        src="https://images.unsplash.com/photo-1546484396-fb3fc6f95f98?auto=format&fit=crop&w=1000&q=80"
+        crossorigin="anonymous"
+        onerror="applyWoodFallback(this)">
 
       <!-- Desenho Gráfico R&B 1 (Parede Esquerda): Saxofone Art Déco, Vinil Soul Grooves, Ondas Sonoras, Notas e Equalizador Analógico -->
-      <img id="rnb-graphic-left" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420' viewBox='0 0 900 420'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- Moldura Art Deco Minimalista --%3E%3Cpath d='M30 50 L110 50 M30 50 L30 120 M870 370 L790 370 M870 370 L870 300' stroke='%23d4af37' stroke-width='2.5' opacity='0.75'/%3E%3Cpath d='M42 62 L95 62 M42 62 L42 105 M858 358 L805 358 M858 358 L858 315' stroke='%23e09f5a' stroke-width='1.5' opacity='0.6'/%3E%3C!-- Disco de Vinil Estilizado Soul Grooves --%3E%3Ccircle cx='175' cy='210' r='115' stroke='%23d4af37' stroke-width='3'/%3E%3Ccircle cx='175' cy='210' r='96' stroke='%23e09f5a' stroke-width='1.5' stroke-dasharray='18 8 4 8'/%3E%3Ccircle cx='175' cy='210' r='76' stroke='%23f5e6d3' stroke-width='1.2' opacity='0.75'/%3E%3Ccircle cx='175' cy='210' r='56' stroke='%23d4af37' stroke-width='1.8' stroke-dasharray='26 10'/%3E%3Ccircle cx='175' cy='210' r='34' stroke='%23e09f5a' stroke-width='2.5'/%3E%3Ccircle cx='175' cy='210' r='10' fill='%23d4af37' stroke='%23f5e6d3' stroke-width='2'/%3E%3C!-- Ondas Sonoras Ritmicas Conectando ao Saxofone --%3E%3Cpath d='M305 210 Q335 140 365 210 T425 210 T485 210' stroke='%23e09f5a' stroke-width='3'/%3E%3Cpath d='M305 210 Q335 280 365 210 T425 210 T485 210' stroke='%23f5e6d3' stroke-width='1.8' opacity='0.75'/%3E%3C!-- Silhueta Geometrica Art Deco de Saxofone --%3E%3Cpath d='M530 75 L552 88 L545 102 L565 118 L565 268 C565 318 625 325 636 278 L644 235 L616 226 L678 196 L666 262 C652 348 532 356 532 272 L532 115 L516 98 Z' stroke='%23d4af37' stroke-width='3.5'/%3E%3Cpath d='M546 135 L556 135 M546 155 L556 155 M546 175 L556 175 M546 195 L556 195 M546 215 L556 215' stroke='%23f5e6d3' stroke-width='2.5'/%3E%3C!-- Notas Musicais Flutuantes --%3E%3Ccircle cx='695' cy='140' r='9' fill='%23d4af37'/%3E%3Cpath d='M703 140 L703 95 L732 88 L732 132' stroke='%23d4af37' stroke-width='3'/%3E%3Ccircle cx='724' cy='132' r='9' fill='%23d4af37'/%3E%3Ccircle cx='455' cy='115' r='8' fill='%23e09f5a'/%3E%3Cpath d='M462 115 L462 72 Q478 80 475 94' stroke='%23e09f5a' stroke-width='2.8'/%3E%3C!-- Barras de Equalizador Analogico R%26B --%3E%3Cline x1='745' y1='295' x2='745' y2='225' stroke='%23d4af37' stroke-width='5'/%3E%3Cline x1='762' y1='295' x2='762' y2='185' stroke='%23e09f5a' stroke-width='5'/%3E%3Cline x1='779' y1='295' x2='779' y2='205' stroke='%23f5e6d3' stroke-width='5'/%3E%3Cline x1='796' y1='295' x2='796' y2='165' stroke='%23d4af37' stroke-width='5'/%3E%3Cline x1='813' y1='295' x2='813' y2='215' stroke='%23e09f5a' stroke-width='5'/%3E%3Cline x1='830' y1='295' x2='830' y2='245' stroke='%23f5e6d3' stroke-width='5'/%3E%3Cline x1='735' y1='308' x2='840' y2='308' stroke='%23d4af37' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E">
+      <img id="rnb-graphic-left" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420' viewBox='0 0 900 420'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 50 L110 50 M30 50 L30 120 M870 370 L790 370 M870 370 L870 300' stroke='%23d4af37' stroke-width='2.5' opacity='0.75'/%3E%3Cpath d='M42 62 L95 62 M42 62 L42 105 M858 358 L805 358 M858 358 L858 315' stroke='%23e09f5a' stroke-width='1.5' opacity='0.6'/%3E%3Ccircle cx='175' cy='210' r='115' stroke='%23d4af37' stroke-width='3'/%3E%3Ccircle cx='175' cy='210' r='96' stroke='%23e09f5a' stroke-width='1.5' stroke-dasharray='18 8 4 8'/%3E%3Ccircle cx='175' cy='210' r='76' stroke='%23f5e6d3' stroke-width='1.2' opacity='0.75'/%3E%3Ccircle cx='175' cy='210' r='56' stroke='%23d4af37' stroke-width='1.8' stroke-dasharray='26 10'/%3E%3Ccircle cx='175' cy='210' r='34' stroke='%23e09f5a' stroke-width='2.5'/%3E%3Ccircle cx='175' cy='210' r='10' fill='%23d4af37' stroke='%23f5e6d3' stroke-width='2'/%3E%3Cpath d='M305 210 Q335 140 365 210 T425 210 T485 210' stroke='%23e09f5a' stroke-width='3'/%3E%3Cpath d='M305 210 Q335 280 365 210 T425 210 T485 210' stroke='%23f5e6d3' stroke-width='1.8' opacity='0.75'/%3E%3Cpath d='M530 75 L552 88 L545 102 L565 118 L565 268 C565 318 625 325 636 278 L644 235 L616 226 L678 196 L666 262 C652 348 532 356 532 272 L532 115 L516 98 Z' stroke='%23d4af37' stroke-width='3.5'/%3E%3Cpath d='M546 135 L556 135 M546 155 L556 155 M546 175 L556 175 M546 195 L556 195 M546 215 L556 215' stroke='%23f5e6d3' stroke-width='2.5'/%3E%3Ccircle cx='695' cy='140' r='9' fill='%23d4af37'/%3E%3Cpath d='M703 140 L703 95 L732 88 L732 132' stroke='%23d4af37' stroke-width='3'/%3E%3Ccircle cx='724' cy='132' r='9' fill='%23d4af37'/%3E%3Ccircle cx='455' cy='115' r='8' fill='%23e09f5a'/%3E%3Cpath d='M462 115 L462 72 Q478 80 475 94' stroke='%23e09f5a' stroke-width='2.8'/%3E%3Cline x1='745' y1='295' x2='745' y2='225' stroke='%23d4af37' stroke-width='5'/%3E%3Cline x1='762' y1='295' x2='762' y2='185' stroke='%23e09f5a' stroke-width='5'/%3E%3Cline x1='779' y1='295' x2='779' y2='205' stroke='%23f5e6d3' stroke-width='5'/%3E%3Cline x1='796' y1='295' x2='796' y2='165' stroke='%23d4af37' stroke-width='5'/%3E%3Cline x1='813' y1='295' x2='813' y2='215' stroke='%23e09f5a' stroke-width='5'/%3E%3Cline x1='830' y1='295' x2='830' y2='245' stroke='%23f5e6d3' stroke-width='5'/%3E%3Cline x1='735' y1='308' x2='840' y2='308' stroke='%23d4af37' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E">
 
       <!-- Desenho Gráfico R&B 2 (Parede Direita): Clave de Sol, Fita Cassete Retrô, Fones Vintage, Microfone Clássico e Ondas Acústicas -->
-      <img id="rnb-graphic-right" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420' viewBox='0 0 900 420'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3C!-- Cantoneiras Art Deco --%3E%3Cpath d='M30 370 L110 370 M30 370 L30 300 M870 50 L790 50 M870 50 L870 120' stroke='%23d4af37' stroke-width='2.5' opacity='0.75'/%3E%3C!-- Microfone Classico Motown --%3E%3Crect x='95' y='115' width='44' height='68' rx='22' stroke='%23d4af37' stroke-width='3'/%3E%3Cline x1='98' y1='136' x2='136' y2='136' stroke='%23f5e6d3' stroke-width='1.8'/%3E%3Cline x1='96' y1='149' x2='138' y2='149' stroke='%23e09f5a' stroke-width='1.8'/%3E%3Cline x1='98' y1='162' x2='136' y2='162' stroke='%23f5e6d3' stroke-width='1.8'/%3E%3Cpath d='M84 152 C84 195 150 195 150 152' stroke='%23e09f5a' stroke-width='2.8'/%3E%3Cline x1='117' y1='185' x2='117' y2='285' stroke='%23d4af37' stroke-width='3.5'/%3E%3Cpath d='M88 285 L146 285' stroke='%23d4af37' stroke-width='4'/%3E%3C!-- Clave de Sol Estilizada Entrelacada --%3E%3Cpath d='M255 295 C235 295 225 278 238 265 C250 254 268 268 262 288 C252 315 212 308 212 268 C212 215 278 182 278 122 C278 92 260 76 248 92 C236 108 248 165 258 235 L264 315 C265 332 248 342 236 332' stroke='%23f5e6d3' stroke-width='3.2'/%3E%3C!-- Fita Cassete Retro R%26B --%3E%3Crect x='345' y='135' width='215' height='136' rx='14' stroke='%23d4af37' stroke-width='3.2'/%3E%3Crect x='365' y='153' width='175' height='68' rx='6' stroke='%23e09f5a' stroke-width='1.8'/%3E%3Ccircle cx='408' cy='187' r='20' stroke='%23f5e6d3' stroke-width='2.5'/%3E%3Ccircle cx='408' cy='187' r='7' stroke='%23d4af37' stroke-width='2'/%3E%3Ccircle cx='497' cy='187' r='20' stroke='%23f5e6d3' stroke-width='2.5'/%3E%3Ccircle cx='497' cy='187' r='7' stroke='%23d4af37' stroke-width='2'/%3E%3Crect x='436' y='175' width='33' height='24' rx='3' stroke='%23d4af37' stroke-width='1.5'/%3E%3Cpath d='M378 271 L392 242 L513 242 L527 271' stroke='%23e09f5a' stroke-width='2'/%3E%3C!-- Ondas Acusticas --%3E%3Cpath d='M585 180 Q602 203 585 226 M602 165 Q626 203 602 241' stroke='%23e09f5a' stroke-width='2.6'/%3E%3C!-- Fones de Ouvido Vintage --%3E%3Cpath d='M665 215 C665 140 785 140 785 215' stroke='%23d4af37' stroke-width='4'/%3E%3Cpath d='M676 212 C676 154 774 154 774 212' stroke='%23f5e6d3' stroke-width='1.6' opacity='0.8'/%3E%3Crect x='650' y='205' width='24' height='54' rx='10' stroke='%23e09f5a' stroke-width='3'/%3E%3Crect x='776' y='205' width='24' height='54' rx='10' stroke='%23e09f5a' stroke-width='3'/%3E%3C!-- Notas Flutuantes --%3E%3Ccircle cx='712' cy='242' r='7' fill='%23d4af37'/%3E%3Cpath d='M718 242 L718 206 L740 200 L740 235' stroke='%23d4af37' stroke-width='2.5'/%3E%3Ccircle cx='734' cy='235' r='7' fill='%23d4af37'/%3E%3C/g%3E%3C/svg%3E">
+      <img id="rnb-graphic-right" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='420' viewBox='0 0 900 420'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 370 L110 370 M30 370 L30 300 M870 50 L790 50 M870 50 L870 120' stroke='%23d4af37' stroke-width='2.5' opacity='0.75'/%3E%3Crect x='95' y='115' width='44' height='68' rx='22' stroke='%23d4af37' stroke-width='3'/%3E%3Cline x1='98' y1='136' x2='136' y2='136' stroke='%23f5e6d3' stroke-width='1.8'/%3E%3Cline x1='96' y1='149' x2='138' y2='149' stroke='%23e09f5a' stroke-width='1.8'/%3E%3Cline x1='98' y1='162' x2='136' y2='162' stroke='%23f5e6d3' stroke-width='1.8'/%3E%3Cpath d='M84 152 C84 195 150 195 150 152' stroke='%23e09f5a' stroke-width='2.8'/%3E%3Cline x1='117' y1='185' x2='117' y2='285' stroke='%23d4af37' stroke-width='3.5'/%3E%3Cpath d='M88 285 L146 285' stroke='%23d4af37' stroke-width='4'/%3E%3Cpath d='M255 295 C235 295 225 278 238 265 C250 254 268 268 262 288 C252 315 212 308 212 268 C212 215 278 182 278 122 C278 92 260 76 248 92 C236 108 248 165 258 235 L264 315 C265 332 248 342 236 332' stroke='%23f5e6d3' stroke-width='3.2'/%3E%3Crect x='345' y='135' width='215' height='136' rx='14' stroke='%23d4af37' stroke-width='3.2'/%3E%3Crect x='365' y='153' width='175' height='68' rx='6' stroke='%23e09f5a' stroke-width='1.8'/%3E%3Ccircle cx='408' cy='187' r='20' stroke='%23f5e6d3' stroke-width='2.5'/%3E%3Ccircle cx='408' cy='187' r='7' stroke='%23d4af37' stroke-width='2'/%3E%3Ccircle cx='497' cy='187' r='20' stroke='%23f5e6d3' stroke-width='2.5'/%3E%3Ccircle cx='497' cy='187' r='7' stroke='%23d4af37' stroke-width='2'/%3E%3Crect x='436' y='175' width='33' height='24' rx='3' stroke='%23d4af37' stroke-width='1.5'/%3E%3Cpath d='M378 271 L392 242 L513 242 L527 271' stroke='%23e09f5a' stroke-width='2'/%3E%3Cpath d='M585 180 Q602 203 585 226 M602 165 Q626 203 602 241' stroke='%23e09f5a' stroke-width='2.6'/%3E%3Cpath d='M665 215 C665 140 785 140 785 215' stroke='%23d4af37' stroke-width='4'/%3E%3Cpath d='M676 212 C676 154 774 154 774 212' stroke='%23f5e6d3' stroke-width='1.6' opacity='0.8'/%3E%3Crect x='650' y='205' width='24' height='54' rx='10' stroke='%23e09f5a' stroke-width='3'/%3E%3Crect x='776' y='205' width='24' height='54' rx='10' stroke='%23e09f5a' stroke-width='3'/%3E%3Ccircle cx='712' cy='242' r='7' fill='%23d4af37'/%3E%3Cpath d='M718 242 L718 206 L740 200 L740 235' stroke='%23d4af37' stroke-width='2.5'/%3E%3Ccircle cx='734' cy='235' r='7' fill='%23d4af37'/%3E%3C/g%3E%3C/svg%3E">
 
       <!-- Ornamento Gráfico Vertical R&B (Faixas Laterais da Parede do Fundo) -->
-      <img id="rnb-graphic-pillar" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='620' viewBox='0 0 220 620'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='24' y='24' width='172' height='572' stroke='%23d4af37' stroke-width='2' opacity='0.65'/%3E%3Crect x='34' y='34' width='152' height='552' stroke='%23e09f5a' stroke-width='1.2' stroke-dasharray='12 8' opacity='0.55'/%3E%3C!-- Losango Art Deco Superior --%3E%3Cpolygon points='110,65 148,110 110,155 72,110' stroke='%23d4af37' stroke-width='2.5'/%3E%3Ccircle cx='110' cy='110' r='16' stroke='%23f5e6d3' stroke-width='1.8'/%3E%3C!-- Onda Sonora Vertical Central --%3E%3Cpath d='M110 185 Q148 215 110 245 T110 305 T110 365 T110 425' stroke='%23e09f5a' stroke-width='2.8'/%3E%3Cpath d='M110 185 Q72 215 110 245 T110 305 T110 365 T110 425' stroke='%23f5e6d3' stroke-width='1.6' opacity='0.75'/%3E%3C!-- Nota Musical Estilizada Inferior --%3E%3Ccircle cx='96' cy='515' r='10' fill='%23d4af37'/%3E%3Cpath d='M105 515 L105 462 L134 454 L134 506' stroke='%23d4af37' stroke-width='3'/%3E%3Ccircle cx='125' cy='506' r='10' fill='%23d4af37'/%3E%3C/g%3E%3C/svg%3E">
+      <img id="rnb-graphic-pillar" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='620' viewBox='0 0 220 620'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='24' y='24' width='172' height='572' stroke='%23d4af37' stroke-width='2' opacity='0.65'/%3E%3Crect x='34' y='34' width='152' height='552' stroke='%23e09f5a' stroke-width='1.2' stroke-dasharray='12 8' opacity='0.55'/%3E%3Cpolygon points='110,65 148,110 110,155 72,110' stroke='%23d4af37' stroke-width='2.5'/%3E%3Ccircle cx='110' cy='110' r='16' stroke='%23f5e6d3' stroke-width='1.8'/%3E%3Cpath d='M110 185 Q148 215 110 245 T110 305 T110 365 T110 425' stroke='%23e09f5a' stroke-width='2.8'/%3E%3Cpath d='M110 185 Q72 215 110 245 T110 305 T110 365 T110 425' stroke='%23f5e6d3' stroke-width='1.6' opacity='0.75'/%3E%3Ccircle cx='96' cy='515' r='10' fill='%23d4af37'/%3E%3Cpath d='M105 515 L105 462 L134 454 L134 506' stroke='%23d4af37' stroke-width='3'/%3E%3Ccircle cx='125' cy='506' r='10' fill='%23d4af37'/%3E%3C/g%3E%3C/svg%3E">
     </a-assets>
 
     <!-- Câmera e Rig de Navegação -->
@@ -285,7 +696,6 @@
     </a-entity>
 
     <!-- DESENHOS GRÁFICOS NAS PAREDES INSPIRADOS NO R&B -->
-    <!-- Parede Esquerda: Composição Gráfica Saxofone, Vinil Soul Grooves, Ondas e Equalizador -->
     <a-plane
       position="-7.985 2.55 -0.2"
       rotation="0 90 0"
@@ -294,7 +704,6 @@
       material="src: #rnb-graphic-left; transparent: true; alphaTest: 0.05; shader: flat">
     </a-plane>
 
-    <!-- Parede Direita: Composição Gráfica Clave de Sol, Fita Cassete, Fones Vintage e Microfone -->
     <a-plane
       position="7.985 2.55 -0.2"
       rotation="0 -90 0"
@@ -303,7 +712,6 @@
       material="src: #rnb-graphic-right; transparent: true; alphaTest: 0.05; shader: flat">
     </a-plane>
 
-    <!-- Parede do Fundo (Faixas Laterais Externas aos 3 Quadros): Ornamentos Verticais R&B -->
     <a-plane
       position="-6.65 2.38 -4.985"
       rotation="0 0 0"
@@ -321,13 +729,14 @@
 
     <!-- AS 3 OBRAS EXPOSTAS INTERATIVAS (PAREDE DO FUNDO) -->
 
-    <!-- OBRA 1: Esquerda (Anos 70 - Era Motown & Soul Analógico) -->
+    <!-- OBRA 1: Esquerda (PRIMAVERA EM TERRACOTA) -->
     <a-entity id="artwork-1" position="-4.2 2.22 -4.88">
       <!-- Moldura Dourada -->
       <a-box width="2.34" height="1.78" depth="0.08" color="#d4af37" material="metalness: 0.8; roughness: 0.22"></a-box>
       <a-box width="2.18" height="1.62" depth="0.09" color="#1a0c06" material="roughness: 0.5"></a-box>
       <!-- Tela Clicável -->
       <a-plane
+        id="art-plane-1"
         class="clickable"
         artwork-listener="artId: 1"
         position="0 0 0.052"
@@ -337,19 +746,20 @@
       </a-plane>
       <!-- Plaqueta Descritiva -->
       <a-entity position="0 -1.08 0.02">
-        <a-box width="1.55" height="0.24" depth="0.02" color="#1a0c06"></a-box>
-        <a-box width="1.58" height="0.26" depth="0.015" position="0 0 -0.005" color="#d4af37" material="metalness: 0.75"></a-box>
-        <a-text value="VELVET GROOVE (1974)\nClique para explorar" align="center" width="2.1" color="#fde68a" position="0 0.01 0.015"></a-text>
+        <a-box width="1.78" height="0.24" depth="0.02" color="#1a0c06"></a-box>
+        <a-box width="1.81" height="0.26" depth="0.015" position="0 0 -0.005" color="#d4af37" material="metalness: 0.75"></a-box>
+        <a-text value="PRIMAVERA EM TERRACOTA (2026)\nClique para explorar" align="center" width="2.15" color="#fde68a" position="0 0.01 0.015"></a-text>
       </a-entity>
     </a-entity>
 
-    <!-- OBRA 2: Centro (Anos 80 - Quiet Storm & Neon Nocturne) -->
+    <!-- OBRA 2: Centro (SALTO SOLAR) -->
     <a-entity id="artwork-2" position="0 2.22 -4.88">
       <!-- Moldura Dourada -->
       <a-box width="2.48" height="1.88" depth="0.08" color="#d4af37" material="metalness: 0.8; roughness: 0.22"></a-box>
       <a-box width="2.32" height="1.72" depth="0.09" color="#1a0c06" material="roughness: 0.5"></a-box>
       <!-- Tela Clicável -->
       <a-plane
+        id="art-plane-2"
         class="clickable"
         artwork-listener="artId: 2"
         position="0 0 0.052"
@@ -361,17 +771,18 @@
       <a-entity position="0 -1.13 0.02">
         <a-box width="1.65" height="0.24" depth="0.02" color="#1a0c06"></a-box>
         <a-box width="1.68" height="0.26" depth="0.015" position="0 0 -0.005" color="#d4af37" material="metalness: 0.75"></a-box>
-        <a-text value="MIDNIGHT SLOW JAM (1986)\nClique para explorar" align="center" width="2.1" color="#fde68a" position="0 0.01 0.015"></a-text>
+        <a-text value="SALTO SOLAR (2026)\nClique para explorar" align="center" width="2.1" color="#fde68a" position="0 0.01 0.015"></a-text>
       </a-entity>
     </a-entity>
 
-    <!-- OBRA 3: Direita (Anos 90 - Golden Era R&B & Neo-Soul) -->
+    <!-- OBRA 3: Direita (ESTRELA) -->
     <a-entity id="artwork-3" position="4.2 2.22 -4.88">
       <!-- Moldura Dourada -->
       <a-box width="2.34" height="1.78" depth="0.08" color="#d4af37" material="metalness: 0.8; roughness: 0.22"></a-box>
       <a-box width="2.18" height="1.62" depth="0.09" color="#1a0c06" material="roughness: 0.5"></a-box>
       <!-- Tela Clicável -->
       <a-plane
+        id="art-plane-3"
         class="clickable"
         artwork-listener="artId: 3"
         position="0 0 0.052"
@@ -383,7 +794,7 @@
       <a-entity position="0 -1.08 0.02">
         <a-box width="1.55" height="0.24" depth="0.02" color="#1a0c06"></a-box>
         <a-box width="1.58" height="0.26" depth="0.015" position="0 0 -0.005" color="#d4af37" material="metalness: 0.75"></a-box>
-        <a-text value="GOLDEN VINYL SOUL (1994)\nClique para explorar" align="center" width="2.1" color="#fde68a" position="0 0.01 0.015"></a-text>
+        <a-text value="ESTRELA (2026)\nClique para explorar" align="center" width="2.1" color="#fde68a" position="0 0.01 0.015"></a-text>
       </a-entity>
     </a-entity>
 
@@ -391,24 +802,18 @@
 
     <!-- 1. PEDESTAL CENTRAL COM TOCA-DISCOS GIRATÓRIO & CRATE DE VINIS -->
     <a-entity position="0 0 -0.8">
-      <!-- Pedestal Mogno & Dourado -->
       <a-box position="0 0.45 0" width="1.15" height="0.9" depth="0.85" material="src: #wood-tex; color: #261208; roughness: 0.3"></a-box>
       <a-box position="0 0.91 0" width="1.2" height="0.04" depth="0.9" color="#d4af37" material="metalness: 0.8; roughness: 0.25"></a-box>
 
-      <!-- Turntable (Toca-discos Vintage) -->
       <a-box position="0 0.97 0" width="0.72" height="0.08" depth="0.54" color="#140a05" material="metalness: 0.4; roughness: 0.3"></a-box>
-      <!-- Disco de Vinil Girando -->
       <a-entity position="-0.06 1.02 0" animation="property: rotation; to: 0 360 0; loop: true; dur: 4500; easing: linear">
         <a-cylinder radius="0.22" height="0.008" color="#0d0d0d" material="roughness: 0.2; metalness: 0.6"></a-cylinder>
-        <!-- Rótulo Central Marrom Caramelo & Dourado -->
         <a-cylinder position="0 0.005 0" radius="0.075" height="0.004" color="#6e3b1e"></a-cylinder>
         <a-cylinder position="0 0.008 0" radius="0.012" height="0.005" color="#d4af37" material="metalness: 0.8"></a-cylinder>
       </a-entity>
-      <!-- Braço da Agulha Dourado -->
       <a-cylinder position="0.22 1.05 -0.14" radius="0.025" height="0.06" color="#d4af37" material="metalness: 0.85"></a-cylinder>
       <a-box position="0.14 1.07 -0.02" rotation="0 -28 0" width="0.012" height="0.012" depth="0.28" color="#fde68a" material="metalness: 0.9"></a-box>
 
-      <!-- Crate (Caixote de Madeira com Discos de Vinil) ao lado do pedestal -->
       <a-entity position="0.92 0 0.1" rotation="0 -18 0">
         <a-box position="0 0.18 0" width="0.44" height="0.36" depth="0.42" material="src: #wood-tex; color: #4a2512"></a-box>
         <a-box position="0 0.26 -0.1" rotation="-12 0 0" width="0.36" height="0.36" depth="0.015" color="#6e3b1e"></a-box>
@@ -423,13 +828,11 @@
       <a-cylinder position="0 0.03 0" radius="0.22" height="0.06" color="#1a0c06" material="metalness: 0.7"></a-cylinder>
       <a-cylinder position="0 0.07 0" radius="0.18" height="0.02" color="#d4af37" material="metalness: 0.85"></a-cylinder>
       <a-cylinder position="0 0.78 0" radius="0.018" height="1.4" color="#e5e7eb" material="metalness: 0.9; roughness: 0.15"></a-cylinder>
-      <!-- Cápsula Retrô Cromada -->
       <a-box position="0 1.54 0" width="0.09" height="0.14" depth="0.08" color="#f3f4f6" material="metalness: 0.92; roughness: 0.12"></a-box>
       <a-box position="0 1.54 0" width="0.096" height="0.02" depth="0.086" color="#d4af37" material="metalness: 0.85"></a-box>
     </a-entity>
 
     <!-- 3. CAIXAS DE SOM VINTAGE DE MADEIRA (ESTÉREO ANALÓGICO) -->
-    <!-- Caixa Esquerda -->
     <a-entity position="-6.4 0 -4.2" rotation="0 22 0">
       <a-box position="0 0.55 0" width="0.68" height="1.1" depth="0.52" material="src: #wood-tex; color: #3d1f10; roughness: 0.35"></a-box>
       <a-box position="0 0.55 0.265" width="0.6" height="1.0" depth="0.01" color="#140a05"></a-box>
@@ -439,7 +842,6 @@
       <a-torus position="0 0.78 0.275" radius="0.11" radius-tubular="0.01" color="#d4af37" material="metalness: 0.85"></a-torus>
     </a-entity>
 
-    <!-- Caixa Direita -->
     <a-entity position="6.4 0 -4.2" rotation="0 -22 0">
       <a-box position="0 0.55 0" width="0.68" height="1.1" depth="0.52" material="src: #wood-tex; color: #3d1f10; roughness: 0.35"></a-box>
       <a-box position="0 0.55 0.265" width="0.6" height="1.0" depth="0.01" color="#140a05"></a-box>
@@ -450,7 +852,6 @@
     </a-entity>
 
     <!-- 4. DISCOS DE OURO & PLATINA EMOLDURADOS NAS PAREDES LATERAIS -->
-    <!-- Parede Esquerda (Fundo) -->
     <a-entity position="-7.93 2.4 -3.6" rotation="0 90 0">
       <a-box width="0.82" height="1.05" depth="0.04" color="#140a05"></a-box>
       <a-box width="0.86" height="1.09" depth="0.03" position="0 0 -0.01" color="#d4af37" material="metalness: 0.85"></a-box>
@@ -459,7 +860,6 @@
       <a-box position="0 -0.32 0.025" width="0.54" height="0.16" depth="0.01" color="#d4af37" material="metalness: 0.8"></a-box>
     </a-entity>
 
-    <!-- Parede Direita (Fundo) -->
     <a-entity position="7.93 2.4 -3.6" rotation="0 -90 0">
       <a-box width="0.82" height="1.05" depth="0.04" color="#140a05"></a-box>
       <a-box width="0.86" height="1.09" depth="0.03" position="0 0 -0.01" color="#d4af37" material="metalness: 0.85"></a-box>
@@ -469,52 +869,40 @@
     </a-entity>
 
     <!-- 5. SOFÁS LOUNGE DE VELUDO MARROM, MESINHAS, TAÇAS, VELA & BOOMBOX COM FITAS CASSETE -->
-    <!-- Sofá & Mesinha Esquerda -->
     <a-entity position="-6.2 0 1.4" rotation="0 90 0">
-      <!-- Sofá Veludo Marrom Chocolate / Avelã -->
       <a-box position="0 0.26 0" width="2.3" height="0.36" depth="0.88" color="#3d1f10" material="roughness: 0.9"></a-box>
       <a-box position="0 0.62 -0.34" width="2.3" height="0.62" depth="0.22" color="#2e170c" material="roughness: 0.9"></a-box>
       <a-box position="-1.05 0.45 0" width="0.2" height="0.48" depth="0.88" color="#2e170c" material="roughness: 0.9"></a-box>
       <a-box position="1.05 0.45 0" width="0.2" height="0.48" depth="0.88" color="#2e170c" material="roughness: 0.9"></a-box>
-      <!-- Pés Dourados -->
       <a-cylinder position="-1.02 0.06 0.34" radius="0.025" height="0.12" color="#d4af37" material="metalness: 0.85"></a-cylinder>
       <a-cylinder position="1.02 0.06 0.34" radius="0.025" height="0.12" color="#d4af37" material="metalness: 0.85"></a-cylinder>
 
-      <!-- Mesinha de Centro com Boombox Retrô e Fitas Cassete -->
       <a-entity position="0 0 1.05">
         <a-cylinder position="0 0.22 0" radius="0.04" height="0.44" color="#d4af37" material="metalness: 0.8"></a-cylinder>
         <a-cylinder position="0 0.45 0" radius="0.52" height="0.03" color="#1a0c06" material="roughness: 0.2"></a-cylinder>
         <a-torus position="0 0.45 0" rotation="90 0 0" radius="0.52" radius-tubular="0.012" color="#d4af37" material="metalness: 0.85"></a-torus>
-        <!-- Boombox Vintage -->
         <a-box position="-0.08 0.58 -0.05" rotation="0 15 0" width="0.48" height="0.22" depth="0.16" color="#262626" material="metalness: 0.6"></a-box>
         <a-cylinder position="-0.22 0.57 0.02" rotation="90 15 0" radius="0.075" height="0.02" color="#111"></a-cylinder>
         <a-cylinder position="0.06 0.57 0.05" rotation="90 15 0" radius="0.075" height="0.02" color="#111"></a-cylinder>
-        <!-- Fitas Cassete Empilhadas -->
         <a-box position="0.24 0.48 0.14" rotation="0 -25 0" width="0.12" height="0.02" depth="0.08" color="#b86b35"></a-box>
         <a-box position="0.24 0.50 0.14" rotation="0 -10 0" width="0.12" height="0.02" depth="0.08" color="#d4af37"></a-box>
       </a-entity>
     </a-entity>
 
-    <!-- Sofá & Mesinha Direita -->
     <a-entity position="6.2 0 1.4" rotation="0 -90 0">
-      <!-- Sofá Veludo Marrom Chocolate / Avelã -->
       <a-box position="0 0.26 0" width="2.3" height="0.36" depth="0.88" color="#3d1f10" material="roughness: 0.9"></a-box>
       <a-box position="0 0.62 -0.34" width="2.3" height="0.62" depth="0.22" color="#2e170c" material="roughness: 0.9"></a-box>
       <a-box position="-1.05 0.45 0" width="0.2" height="0.48" depth="0.88" color="#2e170c" material="roughness: 0.9"></a-box>
       <a-box position="1.05 0.45 0" width="0.2" height="0.48" depth="0.88" color="#2e170c" material="roughness: 0.9"></a-box>
-      <!-- Pés Dourados -->
       <a-cylinder position="-1.02 0.06 0.34" radius="0.025" height="0.12" color="#d4af37" material="metalness: 0.85"></a-cylinder>
       <a-cylinder position="1.02 0.06 0.34" radius="0.025" height="0.12" color="#d4af37" material="metalness: 0.85"></a-cylinder>
 
-      <!-- Mesinha de Centro com Vela Aromática e Taças -->
       <a-entity position="0 0 1.05">
         <a-cylinder position="0 0.22 0" radius="0.04" height="0.44" color="#d4af37" material="metalness: 0.8"></a-cylinder>
         <a-cylinder position="0 0.45 0" radius="0.52" height="0.03" color="#1a0c06" material="roughness: 0.2"></a-cylinder>
         <a-torus position="0 0.45 0" rotation="90 0 0" radius="0.52" radius-tubular="0.012" color="#d4af37" material="metalness: 0.85"></a-torus>
-        <!-- Vela Aromática -->
         <a-cylinder position="0 0.51 0" radius="0.05" height="0.1" color="#6e3b1e" material="opacity: 0.9"></a-cylinder>
         <a-sphere position="0 0.58 0" radius="0.015" color="#fde68a" material="emissive: #f59e0b; emissiveIntensity: 2"></a-sphere>
-        <!-- Taças -->
         <a-cylinder position="-0.18 0.52 0.12" radius="0.035" height="0.12" color="#fef3c7" material="opacity: 0.45; transparent: true"></a-cylinder>
         <a-cylinder position="0.18 0.52 -0.1" radius="0.035" height="0.12" color="#fef3c7" material="opacity: 0.45; transparent: true"></a-cylinder>
       </a-entity>
@@ -525,11 +913,16 @@
   <!-- MODAL / OVERLAY GLASSMORPHISM EM MARROM CAFÉ E DOURADO -->
   <div id="artwork-modal" class="rnb-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 opacity-0 transition-opacity duration-300" onclick="handleBackdropClick(event)">
     <div id="modal-card" class="rnb-modal-surface border border-amber-500/40 rounded-3xl max-w-4xl w-full overflow-hidden transform scale-95 transition-transform duration-300 flex flex-col md:flex-row">
-      
+
       <!-- Coluna da Imagem -->
       <div class="md:w-1/2 bg-[#120804] relative flex items-center justify-center p-6 border-b md:border-b-0 md:border-r border-amber-700/35">
-        <div class="relative rounded-2xl overflow-hidden border-2 border-amber-500/50 shadow-[0_15px_40px_rgba(0,0,0,0.85)]">
-          <img id="modal-image" src="" alt="Obra R&B" class="w-full h-64 sm:h-80 md:h-96 object-cover">
+        <div class="relative rounded-2xl overflow-hidden border-2 border-amber-500/50 shadow-[0_15px_40px_rgba(0,0,0,0.85)] w-full">
+          <img
+            id="modal-image"
+            src=""
+            alt="Obra R&B"
+            class="w-full h-64 sm:h-80 md:h-96 object-cover"
+            onerror="handleModalImageError(this)">
         </div>
         <span id="modal-era-badge" class="absolute top-9 left-9 bg-[#1a0c06]/90 backdrop-blur-md border border-amber-400/50 text-amber-300 text-[11px] font-semibold uppercase tracking-widest px-3 py-1 rounded-full">
           Era R&amp;B
@@ -560,7 +953,7 @@
             </div>
             <div>
               <span class="block text-[10px] uppercase tracking-wider text-amber-300/60">Ano / Movimento</span>
-              <span id="modal-year" class="text-xs sm:text-sm font-medium text-amber-200">1974 • Soul Analógico</span>
+              <span id="modal-year" class="text-xs sm:text-sm font-medium text-amber-200">2026</span>
             </div>
           </div>
 
@@ -572,7 +965,7 @@
             <span class="block text-[10px] uppercase tracking-widest text-amber-400/80 mb-2">Trilha &amp; Atmosfera Sonora</span>
             <div class="flex items-center gap-3 bg-[#180b05] border border-amber-700/40 rounded-xl px-3.5 py-2.5">
               <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
-              <span id="modal-track" class="text-xs font-medium text-amber-200">Warm Rhodes &amp; Vinyl Crackle (78 BPM)</span>
+              <span id="modal-track" class="text-xs font-medium text-amber-200">Faixa R&amp;B</span>
             </div>
           </div>
         </div>
@@ -588,6 +981,8 @@
   </div>
 
   <script>
+    let activeArtId = null;
+
     const artworksData = {
       '1': {
         title: 'Primavera em Terracota',
@@ -595,7 +990,7 @@
         artist: 'Gustavo Reis',
         year: '2026',
         era: 'R&B Contemporâneo',
-        image: 'https://drive.google.com/drive/folders/1hvLl8UGeHGSK0S3U-KukCA3SUgTLlrdf',
+        image: DRIVE_ART_URLS['1'],
         description: '“Primavera em Terracota” consiste em uma pintura executada sobre suporte cerâmico em tonalidade terracota, na qual se representa uma cerejeira de tronco escuro e galhos sinuosos, profusamente ornamentada por flores rosadas com centro amarelado. Algumas pétalas encontram-se dispersas no ar, sugerindo a ação suave do vento. Ao fundo, um amplo sol amarelo confere luminosidade e calor à composição, enquanto a faixa verde inferior evoca um gramado. Trata-se de uma imagem de estrutura simples e delicada, que retrata a primavera em seu momento de maior esplendor, quando a floração revela a plenitude da vida..',
         track: 'Ella Mai - 100'
       },
@@ -605,7 +1000,7 @@
         artist: 'Gustavo Reis',
         year: '2026',
         era: 'R&B Alternativo',
-        image: 'https://drive.google.com/drive/folders/1vzyQq8-jgMqGDXyuddy5Yw31QEPGSoCI',
+        image: DRIVE_ART_URLS['2'],
         description: '“Salto Solar” — serigrafia em tinta preta sobre tecido branco, onde uma pantera negra em pleno salto atravessa a obra como um relâmpago vivo, com o corpo alongado em curva e um sol de raios pontiagudos irradiando atrás de sua cabeça, como uma aura de força e liberdade.',
         track: 'kelela - idea 1'
       },
@@ -615,20 +1010,34 @@
         artist: 'Gustavo Reis',
         year: '2026',
         era: 'R&B Soul',
-        image: 'https://drive.google.com/drive/folders/1aP9cyVTPociAUbb7EHmlH4j8Gc_hxHvz',
+        image: DRIVE_ART_URLS['3'],
         description: '“Estrela” — corte a laser, onde uma estrela de cinco pontas em amarelo vibrante é recortada com precisão e encaixada no centro de uma base hexagonal em vermelho intenso, criando um contraste forte em que a estrela não parece apenas desenhada, mas revelada pela forma, como um ponto de luz, direção e destaque impossível de ignorar. Ela representa também um símbolo político, que foi muito comentado durante o ano de 2026.',
-        track: 'H.E.R. - I Can't Breathe'
+        track: "H.E.R. - I Can't Breathe"
       }
     };
 
     const modal = document.getElementById('artwork-modal');
     const modalCard = document.getElementById('modal-card');
+    const modalImage = document.getElementById('modal-image');
+
+    function handleModalImageError(imgEl) {
+      try {
+        if (!imgEl || !activeArtId || imgEl.dataset.proceduralApplied === 'true') return;
+        imgEl.dataset.proceduralApplied = 'true';
+        imgEl.src = generateProceduralArtworkDataUrl(activeArtId);
+      } catch (err) {
+        console.warn('Erro ao aplicar fallback procedural no modal:', err);
+      }
+    }
 
     window.openArtworkModal = function (artId) {
       const art = artworksData[artId];
       if (!art) return;
 
-      document.getElementById('modal-image').src = art.image;
+      activeArtId = artId;
+      modalImage.dataset.proceduralApplied = 'false';
+      modalImage.src = art.image;
+
       document.getElementById('modal-title').textContent = art.title;
       document.getElementById('modal-subtitle').textContent = art.subtitle;
       document.getElementById('modal-artist').textContent = art.artist;
